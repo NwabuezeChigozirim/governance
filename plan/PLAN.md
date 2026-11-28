@@ -197,6 +197,8 @@ Trust can't manage its own build until its parts exist, so the early gates are k
 - **Plan approval, wave go and wave sign-off** are your answers in the question tool, written into this file until W2 and W4 can record them properly.
 - **Slices in W1 and W2** are proven by their automated tests in CI plus a demo you watch. From W3 on, each slice is proven with Trust's own contract, receipt and separate check.
 - **GitHub.** The build runs from a Claude Code session on the owner's VPS, where the agent uses the owner's `gh` login with the `project` permission. That session creates the "Trust rebuild" Project and the seven milestones, and each wave's issues at its go.
+- **Branches.** Each slice is a pull request into this plan's branch, `claude/awesome-lamport-asse78`. Draft PR #29 carries the whole rebuild into `main`. (Owner's choice, 2026-11-29.)
+- **Where the new parts live.** In `trust/`, beside the old plugin, until W7 settles the package layout and removes the old parts. (Owner's choice, 2026-11-29.)
 
 ## Overview
 
