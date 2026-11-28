@@ -37,6 +37,8 @@ Every message on the path opens with where you are (`Step 5 of 5 · Wave 2 of 6 
 - `You:` what you must do now, or "Nothing".
 - `Next:` what happens next.
 
+Trust asks you every question through the question tool, never as plain text in chat. That covers anything it needs from you, whether an answer, a decision or a choice. Each question offers options with Trust's recommendation first, and you pick.
+
 ## The plan
 
 The plan is the heart of Trust. It is one document in two parts.
