@@ -75,11 +75,24 @@ The plan is always in Markdown. A Word or PDF copy for a team is made on request
 2. **Build.** The agent builds inside that contract.
 3. **Proof tied to the code.** Every check runs on the final code. A receipt records which exact code passed.
 4. **A separate check.** A second agent checks the same code on its own and records pass or fail.
-5. **Merge.** The pull request carries the proof. A check on GitHub fails a pull request that has no matching proof. You merge.
+5. **A tester, if switched on.** A project can require a named human tester's recorded verdict as well. This is off by default.
+6. **Merge.** The pull request carries the proof. A check on GitHub fails a pull request that has no matching proof. You merge.
+
+The proof is not signed. It guards against mistakes and false "done" claims, not against forgery.
+
+## Code rules
+
+Every slice is also held to rules for the code itself. They run on every change.
+
+- **The project's own linter and type checker.** These are the standard tools for the project's language.
+- **Never worse.** A rule can be switched on in old code. Existing problems are recorded once, and after that a file may improve but never get worse.
+- **Corrections become rules.** When you have to correct an agent twice for the same thing, the fix becomes a check that every later agent meets.
 
 A slice's status comes from evidence, never from someone saying it's finished:
 
 **planned → ticket open → in progress → proven → verified → merged.**
+
+Verified means the receipt and the separate check both pass. When testers are switched on, it also needs the tester's verdict.
 
 When every slice in a wave is merged, you watch the demo. If it fails, the wave stays open. Only your sign-off closes a wave, and the next wave still waits for your go.
 
@@ -102,6 +115,18 @@ When every slice in a wave is merged, you watch the demo. If it fails, the wave 
 | Merge | End of each slice | The proven change goes in |
 | Wave sign-off | After the wave's demo | I watched it work |
 
+## Bug fixes and one-off tasks
+
+These take a short path with no plan and no waves:
+
+1. Describe the problem.
+2. Reproduce it.
+3. Approve a contract.
+4. Fix it with proof.
+5. One pull request.
+
+The proof is the same as a slice's. If a plan is active, the fix appears beside it as unplanned work, so the plan's totals stay honest.
+
 ## What Trust is not
 
 - **Not a skill library.** Trust is one path. A part belongs only if the path needs it and you understand what it does.
@@ -109,11 +134,11 @@ When every slice in a wave is merged, you watch the demo. If it fails, the wave 
 - **Not a to-do list.** The plan has a fixed total and a finish line.
 - **Not a guard against a determined attacker.** It stops mistakes and false "done" claims. It does not stop someone who deliberately forges proof.
 
-## Still open
+## Decided
 
-These are decided while planning the new Trust, not here.
-
-1. **Signed proof.** Should Trust require proof signed with a key the owner trusts, with an automatic re-check after a rebase? Or is that an opt-in extra for a sole owner?
-2. **Code rules.** Is the rule kit part of the core: checks that run on every change, never let a file get worse, and turn a repeated correction into a rule? Or is it an add-on?
-3. **Human testers.** Should a tester's sign-off on each slice be part of the core, for teams like i4Smart's? Or is it added later?
-4. **Bug fixes and one-off tasks.** Do they get a short path of their own, or a one-wave plan?
+| Question | Decision |
+|---|---|
+| Signed proof | Dropped. No signing keys, signer setup or automatic re-proof after a rebase |
+| Code rules | Core, kept lean: the project's own linter and type checker, the "never worse" baseline, and corrections becoming rules. No custom rule engine unless a real need appears |
+| Human testers | A per-project switch, designed in and off by default |
+| Bug fixes and one-off tasks | A short path with a contract and proof, shown beside the plan as unplanned work |
