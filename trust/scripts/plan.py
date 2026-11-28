@@ -49,22 +49,129 @@ def _ids(items) -> list[str]:
     return [item.get("id") for item in items if isinstance(item, dict)]
 
 
-def check(plan: dict) -> list[str]:
-    """Return every problem found, in plain language. An empty list means the plan passes."""
+def has_part2(plan: dict) -> bool:
+    """Part 2 exists once the plan has a "waves" key. Until then only part 1 (and the stack) is checked."""
+    return "waves" in plan
+
+
+def requirement_ids(plan: dict) -> list[str]:
+    """Every requirement in the total, in order: the FSD's own IDs first, then part 1's."""
+    part1 = plan.get("part1") if isinstance(plan.get("part1"), dict) else {}
+    fsd = part1.get("fsd") if isinstance(part1.get("fsd"), dict) else {}
+    ids = [i for i in fsd.get("requirements") or [] if isinstance(i, str)]
+    ids += [r["id"] for r in part1.get("requirements") or [] if isinstance(r, dict) and _text(r.get("id"))]
+    return ids
+
+
+GLOSSARY_HINT = "Agreed terms keep the owner and agents meaning the same thing."
+
+
+def check_part1(plan: dict, base: Path | None = None) -> list[str]:
+    problems: list[str] = []
+    add = problems.append
+    part1 = plan.get("part1")
+    if not isinstance(part1, dict):
+        return ["The plan has no part 1."]
+
+    if not _text(part1.get("problem")):
+        add("Part 1 doesn't say what problem is being solved.")
+    if not isinstance(part1.get("who"), list) or not part1["who"]:
+        add("Part 1 doesn't say who it's for.")
+    for key, label in (("decisions", "decisions"), ("owner_setup", "owner set-up items"),
+                       ("testing", "testing decisions"), ("out_of_scope", "out-of-scope list")):
+        if not isinstance(part1.get(key), list):
+            add(f"Part 1 has no {label}. Write an empty list if there are none.")
+
+    glossary = part1.get("glossary")
+    if glossary is not None:
+        if not isinstance(glossary, list) or not glossary:
+            add(f"The glossary is empty. {GLOSSARY_HINT}")
+        else:
+            terms: set[str] = set()
+            for entry in glossary:
+                term = entry.get("term") if isinstance(entry, dict) else None
+                if not _text(term) or not _text(entry.get("meaning")):
+                    add("A glossary entry needs a term and what it means.")
+                    continue
+                if term.lower() in terms:
+                    add(f"The glossary defines \"{term}\" twice.")
+                terms.add(term.lower())
+
+    fsd = part1.get("fsd")
+    fsd_ids: list[str] = []
+    fsd_text: dict[str, str] = {}
+    if fsd is not None:
+        if not isinstance(fsd, dict) or not _text(fsd.get("path")):
+            add("Part 1 names an FSD without its path.")
+        else:
+            fsd_ids = [i for i in fsd.get("requirements") or [] if isinstance(i, str)]
+            if not fsd_ids:
+                add(f"No requirements were indexed from the FSD {fsd['path']}.")
+            source = (base / fsd["path"]) if base else Path(fsd["path"])
+            if source.is_file():
+                indexed, _ = fsd_index_file(source)
+                fsd_text = {r["id"]: r["text"] for r in indexed}
+                now = [r["id"] for r in indexed]
+                for rid in fsd_ids:
+                    if rid not in fsd_text:
+                        add(f"FSD requirement {rid} is no longer in {fsd['path']}.")
+                for rid in now:
+                    if rid not in fsd_ids:
+                        add(f"{fsd['path']} defines {rid}, which part 1 hasn't indexed. Run plan.py init again or add it.")
+            elif base is not None:
+                add(f"The FSD {fsd['path']} can't be found next to the plan.")
+        for item in part1.get("clarifications") or []:
+            rid = item.get("id") if isinstance(item, dict) else None
+            if rid not in fsd_ids:
+                add(f"A clarification is about {rid}, which isn't an FSD requirement.")
+            elif not _text(item.get("text")):
+                add(f"The clarification for {rid} is empty.")
+
+    requirements = part1.get("requirements")
+    if not isinstance(requirements, list):
+        requirements = []
+    if not requirements and not fsd_ids:
+        add("Part 1 has no requirements, so there is no total to measure progress against.")
+    seen: set[str] = set()
+    fsd_texts = {" ".join(t.lower().split()) for t in fsd_text.values() if t}
+    for index, req in enumerate(requirements, 1):
+        if not isinstance(req, dict) or not _text(req.get("id")):
+            add(f"Requirement number {index} has no ID.")
+            continue
+        rid = req["id"]
+        if rid in fsd_ids:
+            add(f"Requirement {rid} copies the FSD. Part 1 keeps the FSD's own IDs and records only gaps and additions.")
+        elif rid in seen:
+            add(f"Requirement ID {rid} is used more than once.")
+        seen.add(rid)
+        if not _text(req.get("text")):
+            add(f"Requirement {rid} has no text.")
+        elif " ".join(req["text"].lower().split()) in fsd_texts:
+            add(f"Requirement {rid} repeats an FSD requirement word for word. Refer to the FSD's ID instead.")
+    return problems
+
+
+def fsd_index_file(path: Path):
+    from fsd import index_file  # same folder; imported late so plan.py works on its own for plans without an FSD
+
+    return index_file(path)
+
+
+def check(plan: dict, base: Path | None = None) -> list[str]:
+    """Return every problem found, in plain language. An empty list means the plan passes.
+
+    `base` is the folder the plan file is in, used to find an FSD named by part 1.
+    """
     problems: list[str] = []
     add = problems.append
 
     if plan.get("format") != FORMAT:
         add(f"The plan says format {plan.get('format')!r}; this checker reads format {FORMAT}.")
 
-    part1 = plan.get("part1")
-    if not isinstance(part1, dict):
-        add("The plan has no part 1.")
-        part1 = {}
-    requirements = part1.get("requirements")
-    if not isinstance(requirements, list) or not requirements:
-        add("Part 1 has no requirements, so there is no total to measure progress against.")
-        requirements = []
+    problems += check_part1(plan, base)
+    if not has_part2(plan):
+        return problems
+    known_requirements = requirement_ids(plan)
 
     waves = plan.get("waves")
     if not isinstance(waves, list) or not waves:
@@ -72,7 +179,7 @@ def check(plan: dict) -> list[str]:
         waves = []
 
     # Unique, well-formed IDs.
-    for kind, items in (("Requirement", requirements), ("Wave", waves)):
+    for kind, items in (("Wave", waves),):
         seen: set[str] = set()
         for index, item in enumerate(items, 1):
             if not isinstance(item, dict) or not _text(item.get("id")):
@@ -81,11 +188,7 @@ def check(plan: dict) -> list[str]:
             if item["id"] in seen:
                 add(f"{kind} ID {item['id']} is used more than once.")
             seen.add(item["id"])
-    for req in requirements:
-        if isinstance(req, dict) and _text(req.get("id")) and not _text(req.get("text")):
-            add(f"Requirement {req['id']} has no text.")
-
-    requirement_ids = {r["id"] for r in requirements if isinstance(r, dict) and _text(r.get("id"))}
+    requirement_set = set(known_requirements)
     wave_ids = [w["id"] for w in waves if isinstance(w, dict) and _text(w.get("id"))]
     wave_position = {wid: i for i, wid in enumerate(wave_ids)}
 
@@ -149,7 +252,7 @@ def check(plan: dict) -> list[str]:
             add(f"Slice {sid} serves no requirement.")
             serves = []
         for rid in serves:
-            if rid not in requirement_ids:
+            if rid not in requirement_set:
                 add(f"Slice {sid} serves {rid}, which isn't a requirement in part 1.")
         for dep in item.get("depends_on") or []:
             if dep == sid:
@@ -165,9 +268,9 @@ def check(plan: dict) -> list[str]:
 
     # Coverage: every requirement is served by a slice.
     served = {rid for _, item in slices for rid in item.get("serves") or [] if isinstance(rid, str)}
-    for req in requirements:
-        if isinstance(req, dict) and req.get("id") in requirement_ids and req["id"] not in served:
-            add(f"Requirement {req['id']} isn't served by any slice.")
+    for rid in dict.fromkeys(known_requirements):
+        if rid not in served:
+            add(f"Requirement {rid} isn't served by any slice.")
 
     return problems
 
@@ -200,10 +303,30 @@ def _find_cycle(graph: dict[str, list[str]]) -> list[str] | None:
 
 
 def summary(plan: dict) -> str:
+    requirements = len(dict.fromkeys(requirement_ids(plan)))
+    if not has_part2(plan):
+        return f"{requirements} requirements"
     waves = plan.get("waves") or []
     slices = sum(len(w.get("slices") or []) for w in waves)
-    requirements = len((plan.get("part1") or {}).get("requirements") or [])
     return f"{len(waves)} waves, {slices} slices, {requirements} requirements"
+
+
+def new_plan(title: str, fsd_path: str | None = None, base: Path | None = None) -> dict:
+    """A part-1 skeleton. With an FSD, its own requirement IDs are indexed into it."""
+    part1: dict = {
+        "problem": "",
+        "who": [],
+        "requirements": [],
+        "glossary": [],
+        "decisions": [],
+        "owner_setup": [],
+        "testing": [],
+        "out_of_scope": [],
+    }
+    if fsd_path:
+        indexed, _ = fsd_index_file((base / fsd_path) if base else Path(fsd_path))
+        part1 = {"fsd": {"path": fsd_path, "requirements": [r["id"] for r in indexed]}, "clarifications": [], **part1}
+    return {"format": FORMAT, "title": title, "revision": 1, "part1": part1}
 
 
 # --------------------------------------------------------------------------- render
@@ -306,12 +429,23 @@ def render_all(plan: dict) -> str:
         out += ["## The problem", "", part1["problem"], ""]
     if part1.get("who"):
         out += ["## Who it's for", "", _table(["Who", "What they need"], [[w["who"], w["needs"]] for w in part1["who"]]), ""]
-    out += ["## Requirements", "", f"These {len(part1['requirements'])} requirements are the total the build is measured against.", ""]
+    total = len(dict.fromkeys(requirement_ids(plan)))
+    out += ["## Requirements", "", f"These {total} requirements are the total the build is measured against.", ""]
+    fsd = part1.get("fsd")
+    if fsd:
+        clarified = {c["id"]: c["text"] for c in part1.get("clarifications") or []}
+        out += [f"### From the FSD ({fsd['path']})", "",
+                f"The FSD's {len(fsd['requirements'])} requirements keep their own IDs and wording; read them there. "
+                "Only what the interview settled about them is recorded here.", "",
+                _table(["ID", "Settled in the interview"], [[rid, clarified.get(rid, "")] for rid in fsd["requirements"]]), ""]
     groups: dict[str, list] = {}
-    for req in part1["requirements"]:
-        groups.setdefault(req.get("group") or "Requirements", []).append(req)
+    for req in part1.get("requirements") or []:
+        groups.setdefault(req.get("group") or ("Added to the FSD" if fsd else "Requirements"), []).append(req)
     for group, reqs in groups.items():
         out += [f"### {group}", "", _table(["ID", "Requirement"], [[r["id"], r["text"]] for r in reqs]), ""]
+    if part1.get("glossary"):
+        out += ["## Glossary", "", _table(["Term", "Meaning", "Avoid"],
+                [[g["term"], g["meaning"], _join(g.get("avoid"))] for g in part1["glossary"]]), ""]
     if part1.get("decisions"):
         out += ["## Decisions", "", _table(["#", "Decision"], [[d["id"], d["text"]] for d in part1["decisions"]]), ""]
     if part1.get("owner_setup"):
@@ -321,13 +455,16 @@ def render_all(plan: dict) -> str:
             out += [f"## {title}", ""] + [f"- {line}" for line in part1[key]] + [""]
     if plan.get("stack"):
         out += ["---", "", "# Stack", "", _table(["Choice", "Decision", "Why"], [[s["choice"], s["decision"], s["why"]] for s in plan["stack"]]), ""]
+    if not has_part2(plan):
+        return "\n".join(out) + "\n"
     out += ["---", "", "# Part 2: How we'll build it", "", render_overview(plan)]
     for wave in plan["waves"]:
         out += ["---", "", render_wave(plan, wave["id"])]
         out += [render_slice(plan, s["id"]) for s in wave["slices"]]
     out += ["---", "", "## Requirement → slice", "", _table(
         ["Requirement", "Slices"],
-        [[r["id"], _join([s["id"] for w in plan["waves"] for s in w["slices"] if r["id"] in s["serves"]])] for r in part1["requirements"]],
+        [[rid, _join([s["id"] for w in plan["waves"] for s in w["slices"] if rid in s["serves"]])]
+         for rid in dict.fromkeys(requirement_ids(plan))],
     )]
     return "\n".join(out) + "\n"
 
@@ -349,7 +486,44 @@ def _find_slice(plan: dict, sid: str) -> tuple[dict, dict]:
 
 # --------------------------------------------------------------------------- command line
 
-USAGE = "usage: plan.py check <plan.json>\n       plan.py render <plan.json> [all | overview | wave <W-id> | slice <S-id>]"
+USAGE = (
+    "usage: plan.py init <plan.json> <title> [--fsd <fsd.md, relative to the plan>]\n"
+    "       plan.py check <plan.json>\n"
+    "       plan.py render <plan.json> [all | overview | wave <W-id> | slice <S-id>]"
+)
+
+
+def _init(args: list[str]) -> int:
+    fsd_path = None
+    if "--fsd" in args:
+        at = args.index("--fsd")
+        if at + 1 >= len(args):
+            print(USAGE, file=sys.stderr)
+            return 2
+        fsd_path = args[at + 1]
+        args = args[:at] + args[at + 2:]
+    if len(args) != 2:
+        print(USAGE, file=sys.stderr)
+        return 2
+    target = Path(args[0])
+    if target.exists():
+        print(f"{target} already exists. Trust won't overwrite a plan; edit it instead.", file=sys.stderr)
+        return 1
+    base = target.resolve().parent
+    if fsd_path and not (base / fsd_path).is_file():
+        print(f"Can't find the FSD {fsd_path} next to {target}.", file=sys.stderr)
+        return 2
+    plan = new_plan(args[1], fsd_path, base)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(plan, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    print(f"Started {target}.", end=" ")
+    if fsd_path:
+        indexed, duplicates = fsd_index_file(base / fsd_path)
+        print(f"Indexed {len(indexed)} requirements from {fsd_path} under their own IDs.", end=" ")
+        if duplicates:
+            print(f"The FSD defines {', '.join(duplicates)} more than once; ask the owner which is meant.", end=" ")
+    print()
+    return 0
 
 
 def main(argv: list[str]) -> int:
@@ -358,27 +532,35 @@ def main(argv: list[str]) -> int:
             stream.reconfigure(encoding="utf-8")
         except (AttributeError, ValueError):
             pass
-    if len(argv) < 2 or argv[0] not in ("check", "render"):
+    if len(argv) < 2 or argv[0] not in ("check", "render", "init"):
         print(USAGE, file=sys.stderr)
         return 2
+    if argv[0] == "init":
+        return _init(argv[1:])
     try:
         plan = load(argv[1])
     except PlanError as exc:
         print(exc, file=sys.stderr)
         return 2
-    problems = check(plan)
+    problems = check(plan, Path(argv[1]).resolve().parent)
     if argv[0] == "check":
         if problems:
             print(f"The plan fails the check with {len(problems)} problem{'s' if len(problems) != 1 else ''}:")
             for problem in problems:
                 print(f"  - {problem}")
             return 1
-        print(f"The plan passes: every requirement is served by a slice and the structure is sound ({summary(plan)}).")
+        if has_part2(plan):
+            print(f"The plan passes: every requirement is served by a slice and the structure is sound ({summary(plan)}).")
+        else:
+            print(f"Part 1 passes ({summary(plan)}). Part 2 isn't drafted yet.")
         return 0
     if problems:
         print("The plan can't be rendered until it passes the check. Run: plan.py check " + argv[1], file=sys.stderr)
         return 1
     view = argv[2:] or ["all"]
+    if view != ["all"] and not has_part2(plan):
+        print("Part 2 isn't drafted yet, so there are no waves or slices to show. Render \"all\" to read part 1.", file=sys.stderr)
+        return 2
     try:
         if view == ["all"]:
             text = render_all(plan)

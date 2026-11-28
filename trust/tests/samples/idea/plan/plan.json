@@ -1,0 +1,103 @@
+{
+  "format": 1,
+  "title": "Household shopping list",
+  "revision": 1,
+  "part1": {
+    "problem": "The household shops without a shared view of what is needed. Two people buy the same thing and nobody buys another, and text messages about it get missed.",
+    "who": [
+      {
+        "who": "Household members (two adults and a teenager)",
+        "needs": "See what's needed and tick what they've bought, on their phone in the shop"
+      }
+    ],
+    "requirements": [
+      {
+        "id": "LST-01",
+        "group": "The list",
+        "text": "A household member can add an item to the household's one shared list"
+      },
+      {
+        "id": "LST-02",
+        "group": "The list",
+        "text": "Ticking an item shows it as bought on every member's list within 5 seconds when online"
+      },
+      {
+        "id": "LST-03",
+        "group": "The list",
+        "text": "Ticked items stay visible, greyed, until a member clears them"
+      },
+      {
+        "id": "LST-04",
+        "group": "The list",
+        "text": "Items added or ticked with no signal are kept and sent when the signal returns"
+      },
+      {
+        "id": "HSE-01",
+        "group": "The household",
+        "text": "The first member creates the household and invites others with a link that works once"
+      },
+      {
+        "id": "HSE-02",
+        "group": "The household",
+        "text": "Only members of a household can see or change its list"
+      },
+      {
+        "id": "APP-01",
+        "group": "The app",
+        "text": "The list works in a phone's web browser without installing anything"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Item",
+        "meaning": "One thing to buy, written as the member typed it",
+        "avoid": [
+          "product",
+          "entry"
+        ]
+      },
+      {
+        "term": "Household",
+        "meaning": "The people who share one list",
+        "avoid": [
+          "family",
+          "group"
+        ]
+      },
+      {
+        "term": "Tick",
+        "meaning": "Marking an item as bought",
+        "avoid": [
+          "check off",
+          "buy"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-1",
+        "text": "One list per household for now; several lists can come later"
+      },
+      {
+        "id": "D-2",
+        "text": "Works offline in the shop, because signal there is poor"
+      }
+    ],
+    "owner_setup": [
+      {
+        "item": "A place to host the app",
+        "needed_by": "The first demo on a phone",
+        "done_when": "The app opens on each member's phone"
+      }
+    ],
+    "testing": [
+      "Two browsers tick the same list and each sees the other's change",
+      "A tick made offline arrives when the connection returns"
+    ],
+    "out_of_scope": [
+      "Prices and budgets",
+      "Store aisles",
+      "Several lists"
+    ]
+  }
+}
