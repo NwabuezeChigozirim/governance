@@ -2,7 +2,7 @@
 
 The plan for rebuilding Trust, written with Trust's own method (see [docs/TRUST.md](../docs/TRUST.md)).
 
-**Status:** Part 1 drafted, waiting for the owner to read it. Stack and Part 2 come next. Nothing is built and nothing goes to GitHub until the whole plan is approved.
+**Status:** Part 1 read by the owner. Stack chosen. Part 2 drafted, waiting for the owner to approve the whole plan. Nothing is built and nothing goes to GitHub until then.
 
 ---
 
@@ -28,7 +28,7 @@ The current Trust tried to solve this, but:
 
 ## Requirements
 
-Each ID is permanent. These 42 requirements are the total the build is measured against.
+Each ID is permanent. These 49 requirements are the total the build is measured against.
 
 ### The path and how Trust talks
 
@@ -174,7 +174,233 @@ Each ID is permanent. These 42 requirements are the total the build is measured 
 - Moving projects from the old six-step Trust, since none were built end to end with it
 - A multi-session question map (the old Wayfinder). Open questions sit in the plan beside the step they block
 
-## Open for step 3: Stack
+---
 
-- **Host.** Today's hooks are written for Cursor. Should the new Trust run in Cursor, Claude Code, or both? This decides how approvals and edit blocking are enforced (GAT-01, BLD-02).
-- **Language for the scripts.** Today it's Python using only the standard library.
+# Stack
+
+| Choice | Decision | Why |
+|---|---|---|
+| Host | **Claude Code and Cursor, one shared core.** Skills, scripts and checks are written once. Each host gets a thin hook adapter and its own install | You work in both. Both offer the three hook points Trust needs: seeing your message, checking a tool call before it runs, and checking at the end of a turn |
+| Language | **Python 3.10+, standard library only** | Nothing to install. Runs on Linux and Windows. Proven parts of today's scripts can be brought across |
+| Plan data | Strict JSON, with the Markdown generated from it | Machine-checkable (PL2-07) and readable by Python without packages |
+| GitHub | The GitHub CLI (`gh`), already signed in | Already required today. Projects need the extra `project` permission |
+| Tests | Python's built-in test runner. CI on Ubuntu and Windows with Python 3.10 and 3.12 | Same as today |
+
+---
+
+# Part 2: How we'll build it
+
+## How this plan is run before Trust exists
+
+Trust can't manage its own build until its parts exist, so the early gates are kept by hand:
+
+- **Plan approval, wave go and wave sign-off** are your answers in the question tool, written into this file until W2 and W4 can record them properly.
+- **Slices in W1 and W2** are proven by their automated tests in CI plus a demo you watch. From W3 on, each slice is proven with Trust's own contract, receipt and separate check.
+- **GitHub.** When you approve this plan, one Project ("Trust rebuild") and seven milestones are created by hand. Each wave's issues are created at its go.
+
+## Overview
+
+7 waves and 26 slices covering all 49 requirements.
+
+| Wave | Capability you'll watch | Why now (the risk it removes) | Slices | Hands to later waves |
+|---|---|---|---|---|
+| W1 | See the whole plan before anything is built | Clarity is the reason for the rebuild. If the plan doesn't read clearly, nothing else matters | 5 | Plan file format, plan checker, local status reading |
+| W2 | Only you can say yes | Approvals have never been enforced in a real session. Without that, every later "approved" is just words | 3 | Owner approval records used by every gate |
+| W3 | One slice proven from card to merged pull request | "Done means proven" is Trust's core promise and has never run end to end | 5 | Contract, receipt and separate-check formats, and slice status from evidence |
+| W4 | The whole build on GitHub | Outside API, permissions and duplicates; the "always know where you are" view | 5 | Project, milestones, issues and the build-time `/next` |
+| W5 | Change course without losing proof | Real plans change. A change must not quietly loosen finished work | 2 | Revision records |
+| W6 | Extra checks a project can switch on | Code quality and testers add value but build on the proof loop | 3 | Rule baseline, tester verdicts |
+| W7 | Ready to use and share | Packaging and clean-up are only safe once everything works | 3 | The finished Trust |
+
+## Dependency graph
+
+```mermaid
+graph LR
+  W1 --> W2 --> W3 --> W4 --> W5
+  W3 --> W6
+  W4 --> W7
+  W5 --> W7
+  W6 --> W7
+```
+
+| Wave | Needs |
+|---|---|
+| W1 | — |
+| W2 | W1 |
+| W3 | W2 |
+| W4 | W3 |
+| W5 | W4 |
+| W6 | W3 |
+| W7 | W4, W5, W6 |
+
+Waves still run one at a time in order, each after your go.
+
+---
+
+## W1 · See the whole plan before anything is built
+
+**Why now.** The rebuild exists because Trust never showed you the route. This wave proves Trust can produce a plan you understand, before any effort goes into enforcement.
+
+**Exit demo.** In a fresh chat in Claude Code, and again in Cursor, you type `/start` with a small idea and answer the questions. You then read a plan with an overview, wave briefs and slice cards, and the checker reports every requirement covered. Delete one slice and the checker names the requirement left uncovered. Open a new chat, type `/next`, and it tells you where you are. GitHub shows no change.
+
+**Hands over.** The plan file format and its checker, and `/next` reading local files.
+**Defers.** Approving the plan → W2. Anything on GitHub → W4. Word/PDF → W7.
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S1.1 Plan files and checker | A plan stored as JSON is checked for coverage and structure and rendered as Markdown at three levels | PL1-03, PL2-04, PL2-05, PL2-06, PL2-07 | — | This plan converted to JSON passes. Broken copies fail with the right message (uncovered ID, unknown ID, forward dependency, two exit demos, empty wave) | Checker output for the good plan and each broken one |
+| S1.2 Describe to part 1 | An interview, from an idea or an FSD, ends in part 1 with numbered requirements and a glossary | PTH-03, PTH-04, DSC-01, DSC-02, DSC-03, DSC-04, PL1-01, PL1-02 | S1.1 | One sample idea and one sample FSD each produce a part 1 that passes the checker. The FSD keeps its own IDs | The two part-1 files |
+| S1.3 Stack step | New work gets a stack recommendation you accept. Existing code has its stack read and recorded | STK-01, STK-02 | S1.2 | An empty repo gets a recommendation. A Python repo and a TypeScript repo are each read correctly | The recorded stack for each |
+| S1.4 Draft part 2 | Waves and slices are drafted by the method and pass the checker | PL2-01, PL2-02, PL2-03 | S1.1, S1.3 | Both sample projects get a part 2 that passes. Every wave has a reason and one demo | The two rendered plans |
+| S1.5 The path and `/next` while planning | Every message carries the step line and You/Next. `/next` resumes from local files. Nothing touches GitHub. It loads in both hosts | PTH-01, PTH-02, PTH-05, NXT-02, GH-01 | S1.4 | `/next` is right at each of steps 1 to 4. A trap fails the test if any GitHub write happens during planning | A transcript of the demo in each host |
+
+---
+
+## W2 · Only you can say yes
+
+**Why now.** Every gate after this depends on approvals that an agent can't fake. The old hooks were never seen working in a real session, and Claude Code has no adapter yet.
+
+**Exit demo.** In each host: the agent tries to record an approval itself and is blocked. You type `/approve plan` and it is recorded against the exact plan version. Change one line of the plan and Trust reports the approval as out of date. The agent tries to edit a source file with no contract and is blocked.
+
+**Hands over.** Owner approval records, used for contracts, wave go, sign-off and the baseline.
+**Defers.** Contract approval → W3. Wave go and sign-off → W4.
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S2.1 Owner-only approval | Only a message you typed creates an approval. Agents can't write one. Works through both host adapters | GAT-01 | S1.5 | Fake hook payloads for each host: a typed `/approve` grants once. Agent writes, reuse, expiry and another chat are refused | A blocked attempt and an accepted approval in each host |
+| S2.2 Approve the plan | The approval names the plan version. Any later change makes it stale | GAT-02 | S2.1, S1.1 | Approve, edit, check: stale. Approve again: current | The approval record before and after the edit |
+| S2.3 No edits without a contract | File edits are blocked until a contract is frozen. Planning files stay editable | BLD-02 | S2.1 | Edit tool calls to source files are blocked; plan files are allowed | A blocked edit in each host |
+
+---
+
+## W3 · One slice proven from card to merged pull request
+
+**Why now.** This is the promise that makes "done" mean something, and it has never been run end to end.
+
+**Exit demo.** On a disposable repo, one slice goes from its card to a merged pull request. You approve its contract, the checks pass, a second agent passes it, and the pull request is green. Change one line after the proof and the GitHub check turns red. Trust shows the slice's status at every step.
+
+**Hands over.** The contract, receipt and separate-check formats, and slice status worked out from evidence.
+**Defers.** Issues and board → W4. Tester verdicts → W6.
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S3.1 Contract from the slice card | The card's criteria become a contract with a proving command per item, frozen by your `/approve` | BLD-01, GAT-04 | S2.1, S1.1 | Every card criterion appears in the contract. Freezing without approval is refused. A frozen contract can't change | A frozen contract for a sample slice |
+| S3.2 Checks and receipt | Every check runs on the final code, and the receipt names exactly which code passed | BLD-03 | S3.1 | Editing after a check makes the receipt stale. Closing with a failing check is refused | A receipt and its matching code |
+| S3.3 The separate check | A second agent checks the same code in a clean checkout and records pass or fail | BLD-04 | S3.2 | The author's own checkout is refused. A different code version is refused | A recorded pass and a recorded fail |
+| S3.4 The GitHub gate | A pull request without a matching receipt and pass fails its check | BLD-05 | S3.3 | Gate runs in CI on Linux and Windows: matching passes, stale or missing fails | A green PR and a red PR on the disposable repo |
+| S3.5 Status from evidence | Each slice's status (planned → merged) is worked out from files and GitHub, never typed in | BLD-06 | S3.4 | Each status reached from the right evidence only. Missing evidence never advances a slice | The status at each step of the demo |
+
+---
+
+## W4 · The whole build on GitHub
+
+**Why now.** This is the "always know where you are" view, and it depends on an outside API with permissions and the risk of duplicates.
+
+**Exit demo.** Approve a two-wave sample plan and GitHub shows one Project, two milestones and no issues. Run the publisher again and nothing is duplicated. Give W1 its go and its issues appear on the board. Merge its slices and `/next` offers the demo. Sign it off, and W2 still waits for your go. Close an issue by hand, and its status doesn't change.
+
+**Hands over.** The Project, milestones and issues, and `/next` during the build.
+**Defers.** Plan changes after approval → W5.
+**Your set-up.** The `project` permission on your GitHub login, and the disposable repo.
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S4.1 Project and milestones on approval | Approving the plan creates the Project and one milestone per wave, safely re-runnable | GH-02 | S2.2 | With a fake GitHub: created once, re-run creates nothing, a missing permission leaves the plan approved and says what to do | The Project and milestones on the disposable repo |
+| S4.2 Wave go creates its issues | `/approve go W1` creates that wave's issues under its milestone and on the board, only after the previous wave is signed off | GH-03, GAT-03 | S4.1, S3.1 | Go out of order is refused. Issues are created once, each tied to one slice | The board after the go |
+| S4.3 Board status from evidence | The board's status field follows each slice's real status | GH-04 | S4.2, S3.5 | A hand-closed issue and a dragged card don't change status. A merged slice with proof does | The board after the demo |
+| S4.4 Wave demo and sign-off | When all slices are merged with proof, Trust gives you the demo steps. Your sign-off closes the wave; a failed demo keeps it open | GAT-05 | S4.3 | Sign-off refused with an unmerged slice. Failed demo recorded and wave left open | The sign-off record |
+| S4.5 `/next` during the build | `/next` shows wave W of N, slice X of Y, and verified and merged counts against the total | NXT-01, PTH-05 | S4.3 | Correct report at every point of the demo, from a fresh chat | `/next` output at each point |
+
+---
+
+## W5 · Change course without losing proof
+
+**Why now.** Plans change mid-build. This proves a change shows its impact and never loosens finished work.
+
+**Exit demo.** After one slice is merged, add a requirement. Trust shows "1 merged of 2 → 1 merged of 3" and what is affected. You approve the change, and only the new issue is created; the merged slice keeps its proof. Then fix a bug on the short path: it ends in one proven pull request and shows beside the plan as unplanned, with the plan's totals unchanged.
+
+**Hands over.** Revision records.
+**Defers.** —
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S5.1 Changing an approved plan | A change shows its effect on coverage, waves, open issues, frozen contracts and merged work, and needs your approval | GAT-06 | S4.4 | Added, removed and moved slices each handled. Merged and frozen work keeps its original contract and proof | The change review and the new revision |
+| S5.2 The short path | A bug fix goes describe → reproduce → contract → proof → one pull request, and shows as unplanned work | FIX-01, FIX-02 | S3.5, S4.5 | Fix without a reproduction is refused. Plan totals unchanged | The fix's pull request and `/next` output |
+
+---
+
+## W6 · Extra checks a project can switch on
+
+**Why now.** These add quality on top of the proof loop from W3. They don't change the route, so they come after it is proven.
+
+**Exit demo.** A change that adds a linter error fails, even though the file already had old ones. The agent tries to raise the baseline and is blocked until you approve. After you correct the same mistake twice, a check catches it the third time. With testers switched on, a slice stays "proven" until a named tester records a verdict, then becomes "verified".
+
+**Hands over.** The rule baseline and tester verdicts.
+**Defers.** —
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S6.1 Linter and type checker, never worse | The project's own tools run on every change against a baseline that only you can raise | RUL-01, RUL-02 | S3.2, S2.1 | New finding fails, old one passes, removed one shrinks the baseline. Agent raise blocked | A failing and a passing change |
+| S6.2 Corrections become checks | A repeated correction is turned into a check with a proof that it catches the mistake | RUL-03 | S6.1 | The new check fails on the committed bad example | The new check catching the mistake |
+| S6.3 Human testers | A per-project switch. When on, "verified" needs a named tester's recorded verdict | BLD-07 | S3.5 | Off: unchanged. On: proven until tester verdict | Status before and after the tester's verdict |
+
+---
+
+## W7 · Ready to use and share
+
+**Why now.** Installing, documenting and removing the old plugin are only safe once everything works.
+
+**Exit demo.** On a clean machine, one command installs Trust in Claude Code and Cursor. The guide explains every part that ships. The plan exports to Word and PDF. The repo holds only the new Trust, and the tests pass on Linux and Windows.
+
+**Hands over.** The finished Trust.
+**Defers.** —
+
+| Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
+|---|---|---|---|---|---|
+| S7.1 Team document | The plan exports to Word and PDF with approvals, overview, wave briefs, slice register and traceability | PL2-08 | S1.1 | Headings and tables present. A missing converter says which format can't be made and what to install | The exported files |
+| S7.2 Install and guide | One command installs in either host. One guide explains every shipped part | PKG-01, PKG-02 | S4.5, S5.2, S6.3, S7.1 | A test fails if any shipped part isn't used by the path or named in the guide. CI on Linux and Windows | A clean install in each host |
+| S7.3 Remove the old plugin | Old skills, scripts, hooks and docs the new Trust doesn't use are deleted | PKG-03 | S7.2 | The package test lists exactly the new parts | The final file list |
+
+---
+
+## Requirement → slice
+
+| Requirement | Slice | | Requirement | Slice |
+|---|---|---|---|---|
+| PTH-01 | S1.5 | | GAT-01 | S2.1 |
+| PTH-02 | S1.5 | | GAT-02 | S2.2 |
+| PTH-03 | S1.2 | | GAT-03 | S4.2 |
+| PTH-04 | S1.2 | | GAT-04 | S3.1 |
+| PTH-05 | S1.5, S4.5 | | GAT-05 | S4.4 |
+| DSC-01 | S1.2 | | GAT-06 | S5.1 |
+| DSC-02 | S1.2 | | GH-01 | S1.5 |
+| DSC-03 | S1.2 | | GH-02 | S4.1 |
+| DSC-04 | S1.2 | | GH-03 | S4.2 |
+| PL1-01 | S1.2 | | GH-04 | S4.3 |
+| PL1-02 | S1.2 | | BLD-01 | S3.1 |
+| PL1-03 | S1.1 | | BLD-02 | S2.3 |
+| STK-01 | S1.3 | | BLD-03 | S3.2 |
+| STK-02 | S1.3 | | BLD-04 | S3.3 |
+| PL2-01 | S1.4 | | BLD-05 | S3.4 |
+| PL2-02 | S1.4 | | BLD-06 | S3.5 |
+| PL2-03 | S1.4 | | BLD-07 | S6.3 |
+| PL2-04 | S1.1 | | RUL-01 | S6.1 |
+| PL2-05 | S1.1 | | RUL-02 | S6.1 |
+| PL2-06 | S1.1 | | RUL-03 | S6.2 |
+| PL2-07 | S1.1 | | FIX-01 | S5.2 |
+| PL2-08 | S7.1 | | FIX-02 | S5.2 |
+| NXT-01 | S4.5 | | PKG-01 | S7.2 |
+| NXT-02 | S1.5 | | PKG-02 | S7.2 |
+| | | | PKG-03 | S7.3 |
+
+## Progress
+
+| Wave | Gate | Slices verified |
+|---|---|---|
+| W1 | Waiting for plan approval | 0 of 5 |
+| W2 | Waiting | 0 of 3 |
+| W3 | Waiting | 0 of 5 |
+| W4 | Waiting | 0 of 5 |
+| W5 | Waiting | 0 of 2 |
+| W6 | Waiting | 0 of 3 |
+| W7 | Waiting | 0 of 3 |
+| **Total** | | **0 of 26** |
