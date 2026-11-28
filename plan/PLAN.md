@@ -196,7 +196,7 @@ Trust can't manage its own build until its parts exist, so the early gates are k
 
 - **Plan approval, wave go and wave sign-off** are your answers in the question tool, written into this file until W2 and W4 can record them properly.
 - **Slices in W1 and W2** are proven by their automated tests in CI plus a demo you watch. From W3 on, each slice is proven with Trust's own contract, receipt and separate check.
-- **GitHub.** When you approve this plan, one Project ("Trust rebuild") and seven milestones are created by hand. Each wave's issues are created at its go.
+- **GitHub.** The build runs from a Claude Code session on the owner's VPS, where the agent uses the owner's `gh` login with the `project` permission. That session creates the "Trust rebuild" Project and the seven milestones, and each wave's issues at its go.
 
 ## Overview
 
