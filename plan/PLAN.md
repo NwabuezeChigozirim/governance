@@ -2,7 +2,7 @@
 
 The plan for rebuilding Trust, written with Trust's own method (see [docs/TRUST.md](../docs/TRUST.md)).
 
-**Status:** Part 1 read by the owner. Stack chosen. Part 2 drafted, waiting for the owner to approve the whole plan. Nothing is built and nothing goes to GitHub until then.
+**Status:** Revision 1, approved by the owner on 2026-11-28. W1 waits for the owner's go.
 
 ---
 
@@ -392,11 +392,17 @@ Waves still run one at a time in order, each after your go.
 | NXT-02 | S1.5 | | PKG-02 | S7.2 |
 | | | | PKG-03 | S7.3 |
 
+## Approvals
+
+| Date | Gate | Revision | Record |
+|---|---|---|---|
+| 2026-11-28 | Plan approved | 1 | Owner's answer in the question tool |
+
 ## Progress
 
 | Wave | Gate | Slices verified |
 |---|---|---|
-| W1 | Waiting for plan approval | 0 of 5 |
+| W1 | Waiting for go | 0 of 5 |
 | W2 | Waiting | 0 of 3 |
 | W3 | Waiting | 0 of 5 |
 | W4 | Waiting | 0 of 5 |
