@@ -398,6 +398,22 @@ Waves still run one at a time in order, each after your go.
 |---|---|---|---|
 | 2026-11-28 | Plan approved | 1 | Owner's answer in the question tool |
 
+### On GitHub
+
+Created on 2026-11-29 from the approved revision 1. No issues exist until a wave gets its go.
+
+**Project:** "Trust rebuild", number 1, https://github.com/users/NwabuezeChigozirim/projects/1 (linked to this repository)
+
+| Wave | Milestone |
+|---|---|
+| W1 | [#1](https://github.com/NwabuezeChigozirim/governance/milestone/1) W1 · See the whole plan before anything is built |
+| W2 | [#2](https://github.com/NwabuezeChigozirim/governance/milestone/2) W2 · Only you can say yes |
+| W3 | [#3](https://github.com/NwabuezeChigozirim/governance/milestone/3) W3 · One slice proven from card to merged pull request |
+| W4 | [#4](https://github.com/NwabuezeChigozirim/governance/milestone/4) W4 · The whole build on GitHub |
+| W5 | [#5](https://github.com/NwabuezeChigozirim/governance/milestone/5) W5 · Change course without losing proof |
+| W6 | [#6](https://github.com/NwabuezeChigozirim/governance/milestone/6) W6 · Extra checks a project can switch on |
+| W7 | [#7](https://github.com/NwabuezeChigozirim/governance/milestone/7) W7 · Ready to use and share |
+
 ## Progress
 
 | Wave | Gate | Slices verified |
