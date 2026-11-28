@@ -421,11 +421,11 @@ Created on 2026-11-29 from the approved revision 1. No issues exist until a wave
 
 | Wave | Gate | Slices verified |
 |---|---|---|
-| W1 | Go given 2026-11-29 | 0 of 5 |
+| W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)) | 1 of 5 |
 | W2 | Waiting | 0 of 3 |
 | W3 | Waiting | 0 of 5 |
 | W4 | Waiting | 0 of 5 |
 | W5 | Waiting | 0 of 2 |
 | W6 | Waiting | 0 of 3 |
 | W7 | Waiting | 0 of 3 |
-| **Total** | | **0 of 26** |
+| **Total** | | **1 of 26** |
