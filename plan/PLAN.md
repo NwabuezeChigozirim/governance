@@ -2,7 +2,7 @@
 
 The plan for rebuilding Trust, written with Trust's own method (see [docs/TRUST.md](../docs/TRUST.md)).
 
-**Status:** Revision 1, approved by the owner on 2026-11-28. W1 waits for the owner's go.
+**Status:** Revision 1, approved by the owner on 2026-11-28. W1 got its go on 2026-11-29 and is being built.
 
 ---
 
@@ -397,6 +397,7 @@ Waves still run one at a time in order, each after your go.
 | Date | Gate | Revision | Record |
 |---|---|---|---|
 | 2026-11-28 | Plan approved | 1 | Owner's answer in the question tool |
+| 2026-11-29 | W1 go | 1 | Owner's answer in the question tool. Issues [#30](https://github.com/NwabuezeChigozirim/governance/issues/30) to [#34](https://github.com/NwabuezeChigozirim/governance/issues/34) created for S1.1 to S1.5 |
 
 ### On GitHub
 
@@ -418,7 +419,7 @@ Created on 2026-11-29 from the approved revision 1. No issues exist until a wave
 
 | Wave | Gate | Slices verified |
 |---|---|---|
-| W1 | Waiting for go | 0 of 5 |
+| W1 | Go given 2026-11-29 | 0 of 5 |
 | W2 | Waiting | 0 of 3 |
 | W3 | Waiting | 0 of 5 |
 | W4 | Waiting | 0 of 5 |
