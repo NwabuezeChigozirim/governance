@@ -58,4 +58,6 @@ Run `python scripts/plan.py check plan/plan.json`. It proves every requirement i
 
 ## 5. Show the owner
 
-Render the plan with `python scripts/plan.py render plan/plan.json overview` and walk the owner through it: the waves, why each comes when it does, and each exit demo. Ask through the question tool, recommendation first, whether the order and the demos are right. Change what they ask for, check again, and show it again. Approving the plan is a separate step.
+Render the plan with `python scripts/plan.py render plan/plan.json overview` and walk the owner through it: the waves, why each comes when it does, and each exit demo. Ask through the question tool, recommendation first, whether the order and the demos are right. Change what they ask for, check again, and show it again.
+
+Approving the plan is the owner's own step: when they're happy, they type `/approve plan` as their own message, and Trust records that exact version of the plan. Don't ask for the approval through the question tool and never record it yourself. If the plan changes afterwards, `where.py` says the approval is stale, and the owner reads it again and types `/approve plan` again.
