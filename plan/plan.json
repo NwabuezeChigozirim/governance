@@ -331,12 +331,20 @@
     {
       "choice": "Host",
       "decision": "Claude Code and Cursor, one shared core. Skills, scripts and checks are written once. Each host gets a thin hook adapter and its own install",
-      "why": "You work in both. Both offer the three hook points Trust needs: seeing your message, checking a tool call before it runs, and checking at the end of a turn"
+      "why": "You work in both. Both offer the three hook points Trust needs: seeing your message, checking a tool call before it runs, and checking at the end of a turn",
+      "alternatives": [
+        "Claude Code only",
+        "Cursor only"
+      ]
     },
     {
       "choice": "Language",
       "decision": "Python 3.10+, standard library only",
-      "why": "Nothing to install. Runs on Linux and Windows. Proven parts of today's scripts can be brought across"
+      "why": "Nothing to install. Runs on Linux and Windows. Proven parts of today's scripts can be brought across",
+      "alternatives": [
+        "Python with packages",
+        "TypeScript on Node"
+      ]
     },
     {
       "choice": "Plan data",
@@ -354,6 +362,8 @@
       "why": "Same as today"
     }
   ],
+  "stack_origin": "recommended",
+  "stack_accepted": "2026-11-28",
   "waves": [
     {
       "id": "W1",

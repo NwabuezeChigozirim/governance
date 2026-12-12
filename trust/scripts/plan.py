@@ -151,6 +151,42 @@ def check_part1(plan: dict, base: Path | None = None) -> list[str]:
     return problems
 
 
+STACK_ORIGINS = ("recommended", "read")
+
+
+def check_stack(plan: dict) -> list[str]:
+    """Step 3. The stack is either recommended for new work and accepted by the owner, or read from existing code."""
+    problems: list[str] = []
+    add = problems.append
+    stack = plan.get("stack")
+    if stack is None:
+        if has_part2(plan):
+            add("The plan has no stack. Step 3 records it before part 2 is drafted.")
+        return problems
+    if not isinstance(stack, list) or not stack:
+        return ["The stack is empty. Record at least the language."]
+    origin = plan.get("stack_origin")
+    if origin not in STACK_ORIGINS:
+        add("The stack doesn't say where it came from: \"recommended\" for new work, or \"read\" from existing code.")
+    choices: set[str] = set()
+    for index, item in enumerate(stack, 1):
+        if not isinstance(item, dict) or not all(_text(item.get(k)) for k in ("choice", "decision", "why")):
+            add(f"Stack entry number {index} needs a choice, a decision and why.")
+            continue
+        if item["choice"].lower() in choices:
+            add(f"The stack decides \"{item['choice']}\" twice.")
+        choices.add(item["choice"].lower())
+        alternatives = item.get("alternatives")
+        if alternatives is not None and (not isinstance(alternatives, list) or not all(_text(a) for a in alternatives)):
+            add(f"The alternatives for \"{item['choice']}\" must be a list of short descriptions.")
+    if origin == "recommended":
+        if not any(isinstance(i, dict) and i.get("alternatives") for i in stack):
+            add("A recommended stack names the alternatives it was weighed against. None are recorded.")
+        if not _text(plan.get("stack_accepted")):
+            add("The recommended stack isn't accepted yet. Record the date the owner accepted it in stack_accepted.")
+    return problems
+
+
 def fsd_index_file(path: Path):
     from fsd import index_file  # same folder; imported late so plan.py works on its own for plans without an FSD
 
@@ -169,6 +205,7 @@ def check(plan: dict, base: Path | None = None) -> list[str]:
         add(f"The plan says format {plan.get('format')!r}; this checker reads format {FORMAT}.")
 
     problems += check_part1(plan, base)
+    problems += check_stack(plan)
     if not has_part2(plan):
         return problems
     known_requirements = requirement_ids(plan)
@@ -454,7 +491,16 @@ def render_all(plan: dict) -> str:
         if part1.get(key):
             out += [f"## {title}", ""] + [f"- {line}" for line in part1[key]] + [""]
     if plan.get("stack"):
-        out += ["---", "", "# Stack", "", _table(["Choice", "Decision", "Why"], [[s["choice"], s["decision"], s["why"]] for s in plan["stack"]]), ""]
+        out += ["---", "", "# Stack", ""]
+        if plan.get("stack_origin") == "read":
+            out += ["Read from the existing code.", ""]
+        elif plan.get("stack_accepted"):
+            out += [f"Recommended against part 1 and accepted by the owner on {plan['stack_accepted']}.", ""]
+        header, rows = ["Choice", "Decision", "Why"], [[s["choice"], s["decision"], s["why"]] for s in plan["stack"]]
+        if any(s.get("alternatives") for s in plan["stack"]):
+            header.append("Alternatives weighed")
+            rows = [row + [_join(s.get("alternatives"))] for row, s in zip(rows, plan["stack"])]
+        out += [_table(header, rows), ""]
     if not has_part2(plan):
         return "\n".join(out) + "\n"
     out += ["---", "", "# Part 2: How we'll build it", "", render_overview(plan)]
@@ -552,7 +598,8 @@ def main(argv: list[str]) -> int:
         if has_part2(plan):
             print(f"The plan passes: every requirement is served by a slice and the structure is sound ({summary(plan)}).")
         else:
-            print(f"Part 1 passes ({summary(plan)}). Part 2 isn't drafted yet.")
+            stack = "the stack is recorded" if plan.get("stack") else "the stack isn't recorded yet"
+            print(f"Part 1 passes ({summary(plan)}) and {stack}. Part 2 isn't drafted yet.")
         return 0
     if problems:
         print("The plan can't be rendered until it passes the check. Run: plan.py check " + argv[1], file=sys.stderr)

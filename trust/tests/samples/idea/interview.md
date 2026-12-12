@@ -25,3 +25,10 @@ sample; every question went through the question tool with the recommendation fi
 
 ## Confirmation
 Summary shown; owner chose **"Yes, that's right (Recommended)"**.
+
+## Step 3: Stack
+`stack.py read` found no code, so this is new work and the stack is recommended against part 1.
+
+10. Which stack should the list be built with? → **An offline-ready web app in TypeScript and React, Supabase for live sync and sign-in, hosted on Vercel (Recommended)**: it opens in a phone browser with nothing to install, ticks reach everyone in seconds, and it works with no signal · a native phone app (needs installing, against APP-01) · our own small server instead of Supabase (more to run and look after)
+
+Owner chose the recommendation, so it was recorded with `stack_accepted`.
