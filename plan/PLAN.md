@@ -428,10 +428,10 @@ Created on 2026-11-29 from the approved revision 1. No issues exist until a wave
 | Wave | Gate | Slices verified |
 |---|---|---|
 | W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)), S1.2 merged ([#36](https://github.com/NwabuezeChigozirim/governance/pull/36)), S1.3 merged ([#37](https://github.com/NwabuezeChigozirim/governance/pull/37)), S1.4 merged ([#38](https://github.com/NwabuezeChigozirim/governance/pull/38)), S1.5 merged ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)). Signed off 2026-12-12 without the demo, by the owner's choice. Cursor not yet proven | 5 of 5 |
-| W2 | Go given 2026-12-12. Issues [#40](https://github.com/NwabuezeChigozirim/governance/issues/40) to [#42](https://github.com/NwabuezeChigozirim/governance/issues/42). S2.1 merged ([#43](https://github.com/NwabuezeChigozirim/governance/pull/43)), Cursor not yet proven. S2.2 merged ([#44](https://github.com/NwabuezeChigozirim/governance/pull/44)) | 2 of 3 |
+| W2 | Go given 2026-12-12. Issues [#40](https://github.com/NwabuezeChigozirim/governance/issues/40) to [#42](https://github.com/NwabuezeChigozirim/governance/issues/42). S2.1 merged ([#43](https://github.com/NwabuezeChigozirim/governance/pull/43)), Cursor not yet proven. S2.2 merged ([#44](https://github.com/NwabuezeChigozirim/governance/pull/44)), S2.3 merged ([#45](https://github.com/NwabuezeChigozirim/governance/pull/45)). Waiting for the demo and sign-off | 3 of 3 |
 | W3 | Waiting | 0 of 5 |
 | W4 | Waiting | 0 of 6 |
 | W5 | Waiting | 0 of 2 |
 | W6 | Waiting | 0 of 3 |
 | W7 | Waiting | 0 of 3 |
-| **Total** | | **7 of 27** |
+| **Total** | | **8 of 27** |
