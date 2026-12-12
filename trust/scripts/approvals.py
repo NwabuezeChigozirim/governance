@@ -13,6 +13,11 @@ often its payload arrives.
 owner sent the message. Any later change to the plan makes that approval stale until the
 owner approves again. A plan that fails its check can't be approved.
 
+`/approve S1.1` freezes that slice's contract, `plan/contracts/S1.1.json`, at the version
+it had when the owner sent the message. A contract that changes afterwards is no longer
+frozen. Until some contract is frozen, the hook keeps the agent from editing files outside
+`plan/` in a project that has a Trust plan.
+
 Records live in the repository's Git folder (`.git/trust/approvals.jsonl`), which is never
 committed and which the hook guards. A folder without Git uses `.trust/approvals.jsonl`.
 
@@ -40,6 +45,8 @@ COMMAND = re.compile(r"\A\s*/(?:trust:)?approve(?![\w-])[ \t]*([^\r\n]*)")
 AGENT_SHELL = "TRUST_AGENT_SHELL"
 HOSTS = ("claude", "cursor")
 PLAN = Path("plan") / "plan.json"
+CONTRACTS = Path("plan") / "contracts"
+SLICE = re.compile(r"\AS\d+\.\d+\Z")
 
 
 class Refused(Exception):
@@ -125,10 +132,42 @@ def read(root: str | os.PathLike) -> list[dict[str, Any]]:
     return out
 
 
-def plan_version(plan: dict[str, Any]) -> str:
-    """The plan's fingerprint: any change to its content changes it; reformatting the file doesn't."""
-    text = json.dumps(plan, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+def fingerprint(data: Any) -> str:
+    """Any change to the content changes it; reformatting the file doesn't."""
+    text = json.dumps(data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def plan_version(plan: dict[str, Any]) -> str:
+    """The plan's fingerprint."""
+    return fingerprint(plan)
+
+
+def contract_version(root: str | os.PathLike, slice_id: str) -> str | None:
+    """The fingerprint of a slice's contract file, or None when there's no readable contract."""
+    path = Path(root) / CONTRACTS / f"{slice_id}.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return fingerprint(data) if isinstance(data, dict) else None
+
+
+def contract_to_approve(root: Path, slice_id: str) -> dict[str, Any]:
+    version = contract_version(root, slice_id)
+    if version is None:
+        raise Refused(f"there's no readable contract for {slice_id} in "
+                      f"{(CONTRACTS / (slice_id + '.json')).as_posix()} yet")
+    return {"slice": slice_id, "version": version}
+
+
+def frozen_contracts(root: str | os.PathLike) -> list[str]:
+    """Slices whose latest contract approval names the contract exactly as it is now."""
+    latest: dict[str, str] = {}
+    for item in read(root):
+        if isinstance(item.get("contract"), dict):
+            latest[str(item["contract"].get("slice"))] = str(item["contract"].get("version"))
+    return sorted(sid for sid, version in latest.items() if contract_version(root, sid) == version)
 
 
 def plan_root(path: str | os.PathLike) -> Path:
@@ -186,6 +225,8 @@ def record(root: str | os.PathLike, host: str, payload: dict[str, Any],
     if any(item.get("message") == ident for item in read(root)):
         return None
     shown = plan_to_approve(Path(root)) if approving_plan(words) else None
+    first = words.split()[0] if words else ""
+    contract = contract_to_approve(Path(root), first) if SLICE.match(first) else None
     item = {
         "subject": words,
         "at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -195,6 +236,8 @@ def record(root: str | os.PathLike, host: str, payload: dict[str, Any],
     }
     if shown:
         item["plan"] = shown
+    if contract:
+        item["contract"] = contract
     path = records_file(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
