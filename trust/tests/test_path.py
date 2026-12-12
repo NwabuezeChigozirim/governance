@@ -209,6 +209,7 @@ class LoadsInBothHosts(unittest.TestCase):
         cursor = self.manifest("cursor")
         for key in ("skills", "commands"):
             self.assertTrue((TRUST / cursor[key]).is_dir(), key)
+        self.assertTrue((TRUST / cursor["hooks"]).is_file(), "hooks")
 
     def test_every_skill_is_well_formed(self) -> None:
         names = sorted(p.name for p in (TRUST / "skills").iterdir() if p.is_dir())
@@ -221,12 +222,13 @@ class LoadsInBothHosts(unittest.TestCase):
 
     def test_the_commands(self) -> None:
         commands = sorted(p.stem for p in (TRUST / "commands").glob("*.md"))
-        self.assertEqual(commands, ["next", "start"])
+        self.assertEqual(commands, ["approve", "next", "start"])
         for name in commands:
             text = (TRUST / "commands" / f"{name}.md").read_text(encoding="utf-8")
             self.assertRegex(text, r"^---\ndescription: .+\n")
             self.assertIn("python ../scripts/where.py plan/plan.json", text)
-            self.assertIn("never from this chat's memory" if name == "next" else "don't start over", text)
+            self.assertIn({"next": "never from this chat's memory", "start": "don't start over",
+                           "approve": "never run an approval step"}[name], text)
             for rule in ("Open with the step line", "`You:`", "`Next:`", "question tool",
                          "nothing is read from or written to GitHub"):
                 self.assertIn(rule, text, f"/{name} is missing: {rule}")
