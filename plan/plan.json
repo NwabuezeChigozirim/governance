@@ -327,6 +327,7 @@
       "A multi-session question map (the old Wayfinder). Open questions sit in the plan beside the step they block"
     ]
   },
+  "part1_confirmed": "2026-11-28",
   "stack": [
     {
       "choice": "Host",

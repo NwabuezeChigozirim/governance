@@ -9,6 +9,10 @@ Turn what the owner wants into part 1 of the plan: the problem, who it's for, nu
 
 The plan lives in `plan/plan.json`. The script is `scripts/plan.py` in the Trust package.
 
+## Every message
+
+Open every message with the step line that `python scripts/where.py plan/plan.json` prints, and end with its `You:` and `Next:` lines. Run it again whenever the step may have changed. Nothing is read from or written to GitHub before the plan is approved.
+
 ## 1. Start the plan
 
 - **From an idea:** `python scripts/plan.py init plan/plan.json "<short title>"`
@@ -32,7 +36,7 @@ Keep a list of open questions. A question is ready when nothing it depends on is
 - From an FSD, ask **only about gaps**: what is missing, ambiguous or contradictory. Don't re-ask what the FSD already settles.
 - If an answer is unclear, ask again. Never guess.
 
-The interview is done when no question is open and nothing in part 1 is assumed. Then show the owner a short summary and ask, through the question tool, whether it is right.
+The interview is done when no question is open and nothing in part 1 is assumed.
 
 ## 4. Write part 1
 
@@ -56,3 +60,7 @@ Write an empty list where a section has nothing. Don't leave it out.
 ## 5. Check it
 
 Run `python scripts/plan.py check plan/plan.json`. Fix every problem it names, then run it again until it says part 1 passes. Read the rendered part 1 (`python scripts/plan.py render plan/plan.json`) as the owner will, and make sure it reads clearly.
+
+## 6. Confirm it
+
+Show the owner the rendered part 1 and ask, through the question tool, whether it's right. Correct what they point out, check again and ask again. When they say it's right, record the date in `plan/plan.json` as `"part1_confirmed": "YYYY-MM-DD"`. That moves the path on to step 3, the stack.

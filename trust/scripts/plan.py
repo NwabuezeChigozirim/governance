@@ -14,6 +14,7 @@ can't be read. `render` refuses to render a plan that fails the check.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -193,6 +194,19 @@ def fsd_index_file(path: Path):
     return index_file(path)
 
 
+DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+
+def check_dates(plan: dict) -> list[str]:
+    """The owner's confirmations are dated, so a fresh chat can see what was settled and when."""
+    problems = []
+    for key, what in (("part1_confirmed", "the owner confirmed part 1"), ("stack_accepted", "the owner accepted the stack")):
+        value = plan.get(key)
+        if value is not None and not (isinstance(value, str) and DATE.match(value)):
+            problems.append(f"{key} must be the date {what}, written YYYY-MM-DD.")
+    return problems
+
+
 def check(plan: dict, base: Path | None = None) -> list[str]:
     """Return every problem found, in plain language. An empty list means the plan passes.
 
@@ -205,6 +219,7 @@ def check(plan: dict, base: Path | None = None) -> list[str]:
         add(f"The plan says format {plan.get('format')!r}; this checker reads format {FORMAT}.")
 
     problems += check_part1(plan, base)
+    problems += check_dates(plan)
     problems += check_stack(plan)
     if not has_part2(plan):
         return problems
@@ -495,6 +510,8 @@ def render_all(plan: dict) -> str:
     part1 = plan["part1"]
     out = [f"# Plan: {plan.get('title', 'Untitled')}", "", f"Revision {plan.get('revision', '—')}. Generated from the plan's JSON; edit that, not this file.", ""]
     out += ["---", "", "# Part 1: What we're building", ""]
+    if plan.get("part1_confirmed"):
+        out += [f"Confirmed by the owner on {plan['part1_confirmed']}.", ""]
     if part1.get("problem"):
         out += ["## The problem", "", part1["problem"], ""]
     if part1.get("who"):

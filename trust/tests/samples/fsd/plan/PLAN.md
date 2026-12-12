@@ -6,6 +6,8 @@ Revision 1. Generated from the plan's JSON; edit that, not this file.
 
 # Part 1: What we're building
 
+Confirmed by the owner on 2026-12-12.
+
 ## The problem
 
 Staff book the three meeting rooms on a shared spreadsheet. Double bookings happen every week and nobody can see from their desk whether a room is free.

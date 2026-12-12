@@ -6,6 +6,8 @@ Revision 1. Generated from the plan's JSON; edit that, not this file.
 
 # Part 1: What we're building
 
+Confirmed by the owner on 2026-12-12.
+
 ## The problem
 
 The household shops without a shared view of what is needed. Two people buy the same thing and nobody buys another, and text messages about it get missed.

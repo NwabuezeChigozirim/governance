@@ -5,9 +5,13 @@ description: "Step 3 of Trust: record what the project is built with. Existing c
 
 # Stack
 
-Record the stack in the plan before part 2 is drafted, because the waves and slices depend on it. Part 1 must already pass the check.
+Record the stack in the plan before part 2 is drafted, because the waves and slices depend on it. Part 1 must already pass the check and be confirmed by the owner.
 
 The plan lives in `plan/plan.json`. The script is `scripts/stack.py` in the Trust package.
+
+## Every message
+
+Open every message with the step line that `python scripts/where.py plan/plan.json` prints, and end with its `You:` and `Next:` lines. Run it again whenever the step may have changed. Nothing is read from or written to GitHub before the plan is approved.
 
 ## 1. Read the repo first
 
