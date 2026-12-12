@@ -22,3 +22,15 @@ accounts (NFR-02); no overlaps (FR-03).
 
 ## Confirmation
 Summary shown; owner chose **"Yes, that's right (Recommended)"**.
+
+## Step 3: Stack
+`stack.py read` found no code, so this is new work and the stack is recommended against part 1 and the FSD.
+
+Which stack should the booking app be built with? → **A Next.js web app in TypeScript, Supabase for the database and Google sign-in, Resend for email (Recommended)**: the database itself refuses overlapping bookings, and staff sign in with their company accounts · keep the spreadsheet and add scripts (can't stop two people booking at once) · our own server and database (more to run and look after)
+
+Owner chose the recommendation, so it was recorded with `stack_accepted`.
+
+## Step 4: Waves
+**Risks found, riskiest first:** two people can still take the same slot (FR-03); company Google sign-in depends on a set-up outside the app (NFR-02); the manager can't run the rooms without a developer.
+
+Are the three waves in the right order, with the right demos? → **Yes: clashes first, then sign-in, then the manager's tools (Recommended)** · sign-in first · manager's tools first

@@ -27,8 +27,15 @@ import plan as planlib  # noqa: E402
 FSD_IDS = ["FR-01", "FR-02", "FR-03", "FR-04", "FR-05", "FR-06", "NFR-01", "NFR-02"]
 
 
+PART_2_AND_STACK = ("waves", "stack", "stack_origin", "stack_accepted")
+
+
 def load(path: Path) -> dict:
-    return planlib.load(path)
+    """The sample as step 1 left it: part 1 only. Later steps added the stack and part 2."""
+    plan = planlib.load(path)
+    for key in PART_2_AND_STACK:
+        plan.pop(key, None)
+    return plan
 
 
 def check(plan: dict, base: Path = FSD_PLAN.parent) -> list[str]:
@@ -183,15 +190,19 @@ class StartingAPlan(unittest.TestCase):
             self.assertIn("Part 1 has no requirements", result.stdout)
 
     def test_cli_reports_part_1_and_renders_it(self) -> None:
-        result = run("check", str(FSD_PLAN))
-        self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(result.stdout.strip(), "Part 1 passes (10 requirements) and the stack isn't recorded yet. Part 2 isn't drafted yet.")
-        text = run("render", str(FSD_PLAN)).stdout
-        self.assertIn("### From the FSD (fsd.md)", text)
-        self.assertIn("| FR-02 | Slots are 30-minute steps, from 30 minutes up to 4 hours |", text)
-        self.assertIn("## Glossary", text)
-        self.assertNotIn("Part 2", text)
-        self.assertEqual(run("render", str(FSD_PLAN), "overview").returncode, 2)
+        with tempfile.TemporaryDirectory() as tmp:
+            shutil.copy(FSD_DOC, Path(tmp) / "fsd.md")
+            target = Path(tmp) / "plan.json"
+            target.write_text(json.dumps(load(FSD_PLAN)), encoding="utf-8")
+            result = run("check", str(target))
+            self.assertEqual(result.returncode, 0, result.stdout)
+            self.assertEqual(result.stdout.strip(), "Part 1 passes (10 requirements) and the stack isn't recorded yet. Part 2 isn't drafted yet.")
+            text = run("render", str(target)).stdout
+            self.assertIn("### From the FSD (fsd.md)", text)
+            self.assertIn("| FR-02 | Slots are 30-minute steps, from 30 minutes up to 4 hours |", text)
+            self.assertIn("## Glossary", text)
+            self.assertNotIn("Part 2", text)
+            self.assertEqual(run("render", str(target), "overview").returncode, 2)
 
 
 class TheSkill(unittest.TestCase):

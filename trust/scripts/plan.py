@@ -262,8 +262,15 @@ def check(plan: dict, base: Path | None = None) -> list[str]:
             add(f"Wave {wid} has no exit demo. A wave needs exactly one.")
         if not _text(wave.get("why_now")):
             add(f"Wave {wid} doesn't say why it comes now.")
+        if not _text(wave.get("risk")):
+            add(f"Wave {wid} doesn't name the risk it removes. Waves are ordered by risk.")
         if not _text(wave.get("name")):
             add(f"Wave {wid} has no name.")
+        if not _text(wave.get("hands_over")):
+            add(f"Wave {wid} doesn't say what it hands to later waves.")
+        for key, label in (("defers", "deferrals"), ("needs", "needed waves")):
+            if not isinstance(wave.get(key), list):
+                add(f"Wave {wid} has no list of {label}. Write an empty list if there are none.")
         for deferral in wave.get("defers") or []:
             target = deferral.get("to") if isinstance(deferral, dict) else None
             what = deferral.get("what", "something") if isinstance(deferral, dict) else "something"
@@ -291,6 +298,10 @@ def check(plan: dict, base: Path | None = None) -> list[str]:
         for rid in serves:
             if rid not in requirement_set:
                 add(f"Slice {sid} serves {rid}, which isn't a requirement in part 1.")
+        if item.get("kind") == "infrastructure" and not _text(item.get("unlocks")):
+            add(f"Slice {sid} is infrastructure but doesn't say what it unlocks.")
+        if not isinstance(item.get("depends_on"), list):
+            add(f"Slice {sid} has no list of what it depends on. Write an empty list if it depends on nothing.")
         for dep in item.get("depends_on") or []:
             if dep == sid:
                 add(f"Slice {sid} depends on itself.")
@@ -298,6 +309,17 @@ def check(plan: dict, base: Path | None = None) -> list[str]:
                 add(f"Slice {sid} depends on {dep}, which isn't a slice in this plan.")
             elif slice_position[dep] > slice_position[sid]:
                 add(f"Slice {sid} depends on {dep}, which comes later. A slice may depend only on earlier slices.")
+
+    # A slice that builds on another wave's slice means its wave needs that wave.
+    slice_wave = {item["id"]: wid for wid, item in slices}
+    wave_needs = {w["id"]: [n for n in w.get("needs") or [] if n in wave_position]
+                  for w in waves if isinstance(w, dict) and _text(w.get("id"))}
+    for wid, item in slices:
+        for dep in item.get("depends_on") or []:
+            other = slice_wave.get(dep)
+            if other and other != wid and wave_position.get(other, -1) < wave_position[wid] \
+                    and other not in _reachable(wave_needs, wid):
+                add(f"Slice {item['id']} depends on {dep} in {other}, but wave {wid} doesn't list {other} under what it needs.")
 
     cycle = _find_cycle({item["id"]: [d for d in item.get("depends_on") or [] if d in slice_position] for _, item in slices})
     if cycle:
@@ -310,6 +332,17 @@ def check(plan: dict, base: Path | None = None) -> list[str]:
             add(f"Requirement {rid} isn't served by any slice.")
 
     return problems
+
+
+def _reachable(graph: dict[str, list[str]], start: str) -> set[str]:
+    seen: set[str] = set()
+    todo = list(graph.get(start, []))
+    while todo:
+        node = todo.pop()
+        if node not in seen:
+            seen.add(node)
+            todo += graph.get(node, [])
+    return seen
 
 
 def _find_cycle(graph: dict[str, list[str]]) -> list[str] | None:

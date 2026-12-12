@@ -132,7 +132,12 @@ class NewWork(unittest.TestCase):
         self.assertIn("A native phone app", result.stdout)
 
     def test_cli_says_the_stack_is_recorded(self) -> None:
-        self.assertIn("and the stack is recorded", run("plan.py", "check", str(IDEA)).stdout)
+        with tempfile.TemporaryDirectory() as tmp:
+            plan = planlib.load(IDEA)
+            del plan["waves"]
+            target = Path(tmp) / "plan.json"
+            target.write_text(json.dumps(plan), encoding="utf-8")
+            self.assertIn("and the stack is recorded", run("plan.py", "check", str(target)).stdout)
 
     def test_own_plan_records_its_accepted_stack(self) -> None:
         plan = planlib.load(OWN_PLAN)
@@ -173,6 +178,8 @@ class CheckingTheStack(unittest.TestCase):
 
     def test_no_stack_is_fine_until_part_2(self) -> None:
         plan = planlib.load(FSD_PLAN)
+        for key in ("waves", "stack", "stack_origin", "stack_accepted"):
+            plan.pop(key)
         self.assertEqual(planlib.check_stack(plan), [])
         plan["waves"] = []
         self.assertTrue(any("has no stack" in p for p in planlib.check_stack(plan)))

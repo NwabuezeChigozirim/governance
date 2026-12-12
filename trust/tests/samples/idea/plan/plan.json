@@ -131,5 +131,136 @@
     }
   ],
   "stack_origin": "recommended",
-  "stack_accepted": "2026-12-12"
+  "stack_accepted": "2026-12-12",
+  "waves": [
+    {
+      "id": "W1",
+      "name": "One list, shared live",
+      "risk": "Ticks might not reach the other phones fast enough to stop double buying, which is the whole point",
+      "why_now": "If live sharing doesn't work in the shop, nothing else is worth building. It is proven first, on real phones.",
+      "exit_demo": "Two of you open the link on your phones. One adds \"milk\" and it appears on the other phone. The other ticks it, and within seconds it shows greyed on the first phone. Clear it, and it's gone from both.",
+      "hands_over": "The hosted app, the shared list and live updates that the later waves build on.",
+      "defers": [
+        {
+          "what": "Working with no signal",
+          "to": "W2"
+        },
+        {
+          "what": "Households, invites and sign-in",
+          "to": "W3"
+        }
+      ],
+      "needs": [],
+      "owner_setup": "A place to host the app, so it opens on each phone",
+      "slices": [
+        {
+          "id": "S1.1",
+          "name": "Hosted app on the phone",
+          "outcome": "The list page opens from a link in a phone's browser, with nothing to install",
+          "serves": [
+            "APP-01"
+          ],
+          "depends_on": [],
+          "tests": "The page loads in a phone-sized browser. A deploy check opens the hosted link",
+          "evidence": "The link opening on a phone (screenshot)",
+          "kind": "infrastructure",
+          "unlocks": "Every later slice ships to the same link the household uses"
+        },
+        {
+          "id": "S1.2",
+          "name": "Add an item",
+          "outcome": "A member adds an item and it is on the one shared list",
+          "serves": [
+            "LST-01"
+          ],
+          "depends_on": [
+            "S1.1"
+          ],
+          "tests": "Adding an item stores it and shows it. Two browsers see the same list",
+          "evidence": "Two browsers showing the same added item"
+        },
+        {
+          "id": "S1.3",
+          "name": "Tick and clear, live",
+          "outcome": "Ticking shows the item greyed on every open list within 5 seconds, until someone clears it",
+          "serves": [
+            "LST-02",
+            "LST-03"
+          ],
+          "depends_on": [
+            "S1.2"
+          ],
+          "tests": "Two browsers: a tick in one shows greyed in the other within 5 seconds. Clearing removes it from both",
+          "evidence": "A recording of two phones, tick to greyed, with the time"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "name": "Works with no signal",
+      "risk": "Signal in the shop is poor. A tick lost there brings back the double buying",
+      "why_now": "Offline is the household's main condition (D-2), and it is the hardest part technically, so it comes straight after live sharing works.",
+      "exit_demo": "Put one phone in aeroplane mode, tick \"bread\" and add \"eggs\". The other phone shows no change. Turn the signal back on, and both changes appear on the other phone.",
+      "hands_over": "An offline-safe list that the household features build on.",
+      "defers": [],
+      "needs": [
+        "W1"
+      ],
+      "slices": [
+        {
+          "id": "S2.1",
+          "name": "Keep changes made offline",
+          "outcome": "Items added or ticked with no signal are kept and sent when the signal returns",
+          "serves": [
+            "LST-04"
+          ],
+          "depends_on": [
+            "S1.3"
+          ],
+          "tests": "A browser taken offline adds and ticks. Back online, the other browser receives both. Nothing is lost on reload while offline",
+          "evidence": "A recording: aeroplane mode, changes, signal back, changes arrive"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "name": "Only our household",
+      "risk": "Anyone with the link could see or change the list",
+      "why_now": "Until now the list is open to anyone with the link. This wave closes it before real use, once the list itself is proven.",
+      "exit_demo": "The first member creates the household and sends an invite link. The teenager joins with it. The same link used again is refused. Someone signed in from another household sees nothing of your list.",
+      "hands_over": "A private, shared, offline-safe list: the finished first release.",
+      "defers": [],
+      "needs": [
+        "W1"
+      ],
+      "slices": [
+        {
+          "id": "S3.1",
+          "name": "Create a household and invite",
+          "outcome": "The first member creates the household and invites others with a link that works once",
+          "serves": [
+            "HSE-01"
+          ],
+          "depends_on": [
+            "S1.2"
+          ],
+          "tests": "Creating a household makes its list. An invite link joins once and is refused the second time",
+          "evidence": "Joining with a link, then the same link refused"
+        },
+        {
+          "id": "S3.2",
+          "name": "Members only",
+          "outcome": "Only members can see or change their household's list",
+          "serves": [
+            "HSE-02"
+          ],
+          "depends_on": [
+            "S3.1"
+          ],
+          "tests": "A non-member is refused reading and changing the list, in the app and directly against the data",
+          "evidence": "The refusal shown to a non-member"
+        }
+      ]
+    }
+  ]
 }
