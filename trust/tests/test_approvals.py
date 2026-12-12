@@ -1,5 +1,6 @@
 """S2.1 and S2.2: owner-only approval (GAT-01), recorded the moment the owner sends /approve,
-and plan approval tied to the exact plan version (GAT-02).
+plan approval tied to the exact plan version (GAT-02), and no edits without a frozen
+contract (BLD-02).
 
 Each test feeds the hook adapter a payload shaped like the one Claude Code or Cursor sends,
 by running it the way the host does: as a separate process, payload on stdin.
@@ -92,7 +93,7 @@ class TypedApprove(Repo):
         self.assertIn("never record", context)
 
     def test_cursor_lets_the_message_through(self) -> None:
-        self.assertEqual(self.run_hook("cursor", "prompt", typed("cursor", "/approve S3.1")), {"continue": True})
+        self.assertEqual(self.run_hook("cursor", "prompt", typed("cursor", "/approve go W2")), {"continue": True})
 
     def test_the_plugin_form_and_spacing(self) -> None:
         self.run_hook("claude", "prompt", typed("claude", "  /trust:approve   go   W2\nand some notes", ident="a"))
@@ -179,7 +180,7 @@ class AgentWrites(Repo):
                        tool(host, shell, command="grep -rn '/approve' docs"),
                        tool(host, shell, command="python ../scripts/approvals.py list"),
                        tool(host, shell, command="python -m unittest discover -s tests"),
-                       tool(host, "Write", file_path=str(self.root / "src" / "app.py"), path="src/app.py")]
+                       tool(host, "Write", file_path=str(self.root / "plan" / "notes.md"), path="plan/notes.md")]
             for payload in allowed:
                 with self.subTest(host=host, payload=payload["tool_input"]):
                     self.assertEqual(self.run_hook(host, "tool", payload), {})
@@ -310,6 +311,98 @@ class ApproveThePlan(Repo):
         self.assertEqual(position["line"],
                          "Step 4 of 5 · Plan, part 2: How we'll build it · the plan changed after you approved it")
         self.assertIn("/approve plan", position["you"])
+
+
+class NoEditsWithoutAContract(Repo):
+    """S2.3 (BLD-02): file edits are blocked until a contract is frozen; planning files stay editable."""
+
+    WRITES = {"claude": ("Write", "Edit", "MultiEdit", "NotebookEdit"), "cursor": ("Write", "StrReplace", "Delete")}
+
+    def write_call(self, host: str, name: str, target: str) -> dict:
+        return tool(host, name, file_path=target, path=target)
+
+    def outcome(self, host: str, name: str, target: str) -> str:
+        out = self.run_hook(host, "tool", self.write_call(host, name, target))
+        return "deny" if "deny" in json.dumps(out) else "allow"
+
+    def contract(self, sid: str = "S1.1", goal: str = "Add the list") -> None:
+        folder = self.root / "plan" / "contracts"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / f"{sid}.json").write_text(json.dumps({"slice": sid, "goal": goal}), encoding="utf-8")
+
+    def test_source_edits_are_blocked_and_plan_files_allowed(self) -> None:
+        for host, names in self.WRITES.items():
+            for name in names:
+                with self.subTest(host=host, tool=name):
+                    self.assertEqual(self.outcome(host, name, str(self.root / "src" / "app.py")), "deny")
+                    self.assertEqual(self.outcome(host, name, "README.md"), "deny")
+                    self.assertEqual(self.outcome(host, name, str(self.root / "plan" / "plan.json")), "allow")
+                    self.assertEqual(self.outcome(host, name, "plan/contracts/S1.1.json"), "allow")
+
+    def test_commands_that_write_outside_plan_are_blocked(self) -> None:
+        blocked = ["mkdir -p src", "echo hi > src/app.py", "printf x >> README.md", "touch src/a.py",
+                   "cp plan/plan.json src/", "rm -rf src", "sed -i 's/a/b/' src/app.py", "tee src/a.py < x",
+                   "mkdir -p src && printf \"print('hello')\\n\" > src/hello.py",
+                   "python3 -c \"open('src/a.py','w').write('x')\"", f"echo x > {self.root / 'src' / 'a.py'}"]
+        allowed = ["ls -la", "python -m unittest", "git status", "echo hi", "pytest -q 2>&1", "make test > /dev/null",
+                   "echo note > plan/notes.md", "mkdir -p plan/contracts", "cat src/app.py",
+                   f"echo x > {Path(tempfile.gettempdir()) / 'scratch.txt'}"]
+        for host, shell in (("claude", "Bash"), ("cursor", "Shell")):
+            for command in blocked:
+                with self.subTest(host=host, command=command):
+                    out = self.run_hook(host, "tool", tool(host, shell, command=command))
+                    self.assertIn("no slice contract is frozen", json.dumps(out))
+            for command in allowed:
+                with self.subTest(host=host, command=command):
+                    self.assertEqual(self.run_hook(host, "tool", tool(host, shell, command=command)), {})
+        self.contract()
+        self.run_hook("claude", "prompt", typed("claude", "/approve S1.1"))
+        self.assertEqual(self.run_hook("claude", "tool", tool("claude", "Bash", command="mkdir -p src")), {})
+
+    def test_the_refusal_says_what_to_do(self) -> None:
+        out = self.run_hook("claude", "tool", self.write_call("claude", "Write", "src/app.py"))
+        reason = out["hookSpecificOutput"]["permissionDecisionReason"]
+        self.assertIn("no slice contract is frozen", reason)
+        self.assertIn("/approve S1.1", reason)
+
+    def test_reads_and_files_outside_the_project_are_left_alone(self) -> None:
+        for host in HOSTS:
+            self.assertEqual(self.run_hook(host, "tool", tool(host, "Read", file_path="src/app.py", path="src/app.py")), {})
+            elsewhere = str(Path(tempfile.gettempdir()) / "scratch.txt")
+            self.assertEqual(self.outcome(host, "Write", elsewhere), "allow")
+
+    def test_a_project_without_a_trust_plan_isnt_gated(self) -> None:
+        shutil.rmtree(self.root / "plan")
+        for host in HOSTS:
+            self.assertEqual(self.outcome(host, "Write", "src/app.py"), "allow")
+
+    def test_a_written_contract_isnt_enough_until_you_approve_it(self) -> None:
+        self.contract()
+        self.assertEqual(self.outcome("claude", "Write", "src/app.py"), "deny")
+        for host in HOSTS:
+            with self.subTest(host=host):
+                self.run_hook(host, "prompt", typed(host, "/approve S1.1", ident=f"{host}-freeze"))
+                self.assertEqual(approvals.frozen_contracts(self.root), ["S1.1"])
+                self.assertEqual(self.records()[-1]["contract"]["slice"], "S1.1")
+                self.assertEqual(self.outcome(host, "Write", "src/app.py"), "allow")
+
+    def test_a_contract_changed_after_approval_is_no_longer_frozen(self) -> None:
+        self.contract()
+        self.run_hook("claude", "prompt", typed("claude", "/approve S1.1"))
+        self.assertEqual(self.outcome("claude", "Edit", "src/app.py"), "allow")
+        self.contract(goal="Add the list and sharing")
+        self.assertEqual(approvals.frozen_contracts(self.root), [])
+        self.assertEqual(self.outcome("claude", "Edit", "src/app.py"), "deny")
+        self.run_hook("claude", "prompt", typed("claude", "/approve S1.1", ident="again"))
+        self.assertEqual(self.outcome("claude", "Edit", "src/app.py"), "allow")
+
+    def test_approving_a_slice_without_a_contract_is_refused(self) -> None:
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve S9.9"))
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("no readable contract for S9.9", out["reason"])
+        out = self.run_hook("cursor", "prompt", typed("cursor", "/approve S9.9"))
+        self.assertFalse(out["continue"])
+        self.assertEqual(self.records(), [])
 
 
 class Records(unittest.TestCase):

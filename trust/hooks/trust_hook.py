@@ -6,7 +6,8 @@
 host   claude | cursor
 event  prompt         the owner sent a message: record it when it is `/approve`
        tool           the agent is about to use a tool: refuse it when it would write an
-                      approval record, run this hook, or send an `/approve` message itself
+                      approval record, run this hook, or send an `/approve` message itself,
+                      or edit a file outside plan/ before any slice contract is frozen
        session-start  (Claude Code) mark the agent's shell, so a session the agent starts
                       from it can't approve
 
@@ -32,10 +33,18 @@ import approvals  # noqa: E402
 MAX_PAYLOAD = 1024 * 1024
 READ_TOOLS = {"read", "readfile", "read_file", "glob", "grep", "ls", "list_dir", "listdir", "search",
               "semanticsearch", "codebase_search", "readlints", "read_lints", "webfetch", "websearch"}
+WRITE_TOOLS = {"write", "edit", "multiedit", "notebookedit", "strreplace", "str_replace", "delete", "deletefile",
+               "delete_file", "edit_file", "search_replace", "apply_patch", "create_file", "writefile", "write_file"}
+SHELL_WRITERS = {"mkdir", "touch", "cp", "mv", "rm", "rmdir", "tee", "ln", "install", "truncate", "dd",
+                 "new-item", "set-content", "add-content", "out-file", "remove-item", "copy-item", "move-item"}
 READ_ONLY = {"grep", "egrep", "fgrep", "cat", "head", "tail", "ls", "wc"}
 APPROVE = re.compile(r"/(?:trust:)?approve(?![\w-])", re.I)
 GUARDED = ("approvals.jsonl", ".git/trust", "trust_hook", approvals.AGENT_SHELL.lower())
 
+NO_CONTRACT = ("Trust: no slice contract is frozen yet, so only files under plan/ can change, whether by a file tool "
+               "or a command. Write the slice's contract in plan/contracts/<slice>.json, show it to the owner, and "
+               "ask them to type /approve <slice> (for example /approve S1.1). Then retry. Don't look for another "
+               "way to change the files.")
 NOT_YOURS = ("Trust: only the owner approves, by typing /approve as their own message. "
              "Show the owner what needs approving and ask them to type it. Do not try again another way.")
 
@@ -85,6 +94,31 @@ def read_only(command: str) -> bool:
         all(first_word(part) in READ_ONLY for part in segments(command))
 
 
+def shell_writes(command: str) -> list[str] | None:
+    """The paths a command plainly writes, or None when it writes something this check can't place.
+    An empty list means it writes nothing that can be seen."""
+    targets: list[str] = []
+    for target in re.findall(r"(?<![0-9&])>>?\s*([^\s;&|]+)", command):
+        if target not in ("/dev/null", "nul", "NUL") and not target.startswith("&"):
+            targets.append(target.strip("\"'"))
+    for part in segments(command):
+        words = [w.strip("\"'") for w in part.split()]
+        name = first_word(part)
+        in_place = name in ("sed", "perl") and any(w.startswith("-i") for w in words[1:])
+        if name in SHELL_WRITERS or in_place:
+            operands = [w for w in words[1:] if not w.startswith("-")]
+            if in_place and name == "sed":
+                operands = operands[1:]
+            if not operands:
+                return None
+            targets.extend(operands)
+        elif name in ("python", "python3", "py", "node", "ruby", "perl", "bash", "sh", "pwsh", "powershell") and \
+                re.search(r"(\s-c\s|\s-e\s|-command)", " " + part.lower() + " ") and \
+                re.search(r"open\(|write|unlink|remove|mkdir|rename|>", part):
+            return None
+    return targets
+
+
 def refusal(root: Path, payload: dict[str, Any]) -> str | None:
     """Why this tool call must not run, or None to leave it to the host's own checks."""
     tool, command, paths = tool_parts(payload)
@@ -92,6 +126,19 @@ def refusal(root: Path, payload: dict[str, Any]) -> str | None:
     if tool.lower() not in READ_TOOLS and any(inside(path, folder, root) for path in paths):
         return "Trust: the approval records are written only when the owner sends /approve. " \
                "You can read them, never change them."
+    if tool.lower() in WRITE_TOOLS and (root / approvals.PLAN).is_file():
+        outside = [p for p in paths if inside(p, root, root) and not inside(p, root / "plan", root)
+                   and not inside(p, folder, root)]
+        if outside and not approvals.frozen_contracts(root):
+            return NO_CONTRACT
+    if command and (root / approvals.PLAN).is_file():
+        writes = shell_writes(command)
+        cwd = Path(str((payload.get("tool_input") or {}).get("cwd") or payload.get("cwd") or root))
+        base = cwd if cwd.is_absolute() else root / cwd
+        placed = None if writes is None else [w if Path(w).is_absolute() else str(base / w) for w in writes]
+        risky = placed is None or any(inside(w, root, root) and not inside(w, root / "plan", root) for w in placed)
+        if risky and not approvals.frozen_contracts(root):
+            return NO_CONTRACT
     if command and not read_only(command):
         text = command.replace("\\", "/").lower()
         if any(mark in text for mark in GUARDED) or folder.resolve().as_posix().lower() in text:
