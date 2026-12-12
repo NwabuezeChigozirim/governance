@@ -1,4 +1,5 @@
-"""S2.1: owner-only approval (GAT-01), recorded the moment the owner sends /approve.
+"""S2.1 and S2.2: owner-only approval (GAT-01), recorded the moment the owner sends /approve,
+and plan approval tied to the exact plan version (GAT-02).
 
 Each test feeds the hook adapter a payload shaped like the one Claude Code or Cursor sends,
 by running it the way the host does: as a separate process, payload on stdin.
@@ -10,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -19,8 +21,10 @@ TRUST = Path(__file__).resolve().parents[1]
 HOOK = TRUST / "hooks" / "trust_hook.py"
 sys.path.insert(0, str(TRUST / "scripts"))
 import approvals  # noqa: E402
+import where as wherelib  # noqa: E402
 
 HOSTS = ("claude", "cursor")
+SAMPLE = Path(__file__).resolve().parent / "samples" / "idea" / "plan"
 
 
 def typed(host: str, prompt: str, ident: str = "m1", **extra) -> dict:
@@ -48,6 +52,7 @@ class Repo(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.root = Path(self.tmp.name).resolve()
         (self.root / ".git").mkdir()
+        shutil.copytree(SAMPLE, self.root / "plan")
         self.env = {k: v for k, v in os.environ.items() if k != approvals.AGENT_SHELL}
 
     def tearDown(self) -> None:
@@ -214,6 +219,97 @@ class AgentMessages(Repo):
                             env=dict(self.env, CLAUDE_ENV_FILE=str(env_file)))
         self.assertEqual(out, {})
         self.assertIn(f"export {approvals.AGENT_SHELL}=1", env_file.read_text(encoding="utf-8"))
+
+
+class ApproveThePlan(Repo):
+    """S2.2 (GAT-02): the approval names the exact plan version; any later change makes it stale."""
+
+    def plan_file(self) -> Path:
+        return self.root / "plan" / "plan.json"
+
+    def edit(self, change) -> None:
+        plan = json.loads(self.plan_file().read_text(encoding="utf-8"))
+        change(plan)
+        self.plan_file().write_text(json.dumps(plan, indent=2), encoding="utf-8")
+
+    def state(self) -> str:
+        plan = json.loads(self.plan_file().read_text(encoding="utf-8"))
+        return approvals.plan_approval(self.root, plan)[0]
+
+    def cli(self) -> subprocess.CompletedProcess:
+        return subprocess.run([sys.executable, str(TRUST / "scripts" / "approvals.py"), "plan", str(self.root)],
+                              capture_output=True, text=True, encoding="utf-8", timeout=30)
+
+    def test_approve_edit_check_stale_approve_again_current(self) -> None:
+        self.assertEqual(self.state(), "missing")
+        self.assertEqual(self.cli().returncode, 3)
+        for host in HOSTS:
+            with self.subTest(host=host):
+                self.run_hook(host, "prompt", typed(host, "/approve plan", ident=f"{host}-a"))
+                self.assertEqual(self.state(), "current")
+                result = self.cli()
+                self.assertEqual(result.returncode, 0, result.stdout)
+                self.assertIn("you approved this exact plan", result.stdout)
+
+                self.edit(lambda plan: plan["waves"][0]["slices"][0].update(outcome=f"Something else for {host}"))
+                self.assertEqual(self.state(), "stale")
+                result = self.cli()
+                self.assertEqual(result.returncode, 3)
+                self.assertIn("the plan changed after you approved it", result.stdout)
+
+                self.run_hook(host, "prompt", typed(host, "/approve plan", ident=f"{host}-b"))
+                self.assertEqual(self.state(), "current")
+
+    def test_the_record_names_the_version_and_revision(self) -> None:
+        self.run_hook("claude", "prompt", typed("claude", "/approve plan"))
+        item = self.records()[-1]
+        plan = json.loads(self.plan_file().read_text(encoding="utf-8"))
+        self.assertEqual(item["plan"]["version"], approvals.plan_version(plan))
+        self.assertEqual(item["plan"]["revision"], plan["revision"])
+        self.assertEqual(item["plan"]["summary"], "3 waves, 6 slices, 7 requirements")
+
+    def test_reformatting_the_file_isnt_a_change(self) -> None:
+        self.run_hook("claude", "prompt", typed("claude", "/approve plan"))
+        plan = json.loads(self.plan_file().read_text(encoding="utf-8"))
+        self.plan_file().write_text(json.dumps(plan, indent=4, sort_keys=True), encoding="utf-8")
+        self.assertEqual(self.state(), "current")
+
+    def test_other_approvals_dont_approve_the_plan(self) -> None:
+        self.run_hook("claude", "prompt", typed("claude", "/approve go W1"))
+        self.run_hook("claude", "prompt", typed("claude", "/approve", ident="bare"))
+        self.run_hook("claude", "prompt", typed("claude", "/approve planning", ident="planning"))
+        self.assertEqual(self.state(), "missing")
+
+    def test_a_plan_with_problems_cant_be_approved(self) -> None:
+        self.edit(lambda plan: plan["waves"][0]["slices"][0].update(serves=["XYZ-01"]))
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve plan"))
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("problem", out["reason"])
+        out = self.run_hook("cursor", "prompt", typed("cursor", "/approve plan"))
+        self.assertFalse(out["continue"])
+        self.assertIn("XYZ-01", out["user_message"])
+        self.assertEqual(self.records(), [])
+
+    def test_no_plan_or_no_waves_cant_be_approved(self) -> None:
+        self.edit(lambda plan: plan.pop("waves"))
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve plan"))
+        self.assertIn("no waves and slices yet", out["reason"])
+        self.plan_file().unlink()
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve plan", ident="m2"))
+        self.assertIn("no plan to approve", out["reason"])
+        self.assertEqual(self.records(), [])
+
+    def test_where_follows_the_approval(self) -> None:
+        self.assertEqual(wherelib.where(self.plan_file())["step"], 4)
+        self.run_hook("claude", "prompt", typed("claude", "/approve plan"))
+        position = wherelib.where(self.plan_file())
+        self.assertEqual(position["line"], "Step 5 of 5 · Build, wave by wave · plan approved, W1 waiting for your go")
+        self.assertEqual(position["you"], "Type /approve go W1 when you're ready for it to start.")
+        self.edit(lambda plan: plan["part1"]["requirements"][0].update(text="Changed"))
+        position = wherelib.where(self.plan_file())
+        self.assertEqual(position["line"],
+                         "Step 4 of 5 · Plan, part 2: How we'll build it · the plan changed after you approved it")
+        self.assertIn("/approve plan", position["you"])
 
 
 class Records(unittest.TestCase):

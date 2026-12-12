@@ -1,8 +1,8 @@
 """Work out where the owner is on the path, from the plan file alone.
 
 `/next` runs this in any chat, new or old, so it never depends on chat memory.
-During planning (steps 1 to 4) it reads only the local plan file: nothing on
-GitHub is read or written.
+During planning (steps 1 to 4) it reads only the local plan file and the owner's
+approval records: nothing on GitHub is read or written.
 
     python where.py [plan/plan.json] [--json]
 
@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import approvals  # noqa: E402
 import plan as planlib  # noqa: E402
 
 STEPS = {
@@ -74,9 +75,19 @@ def where(path: Path) -> dict:
     if problems:
         return _at(4, f"drafting, {_plural(len(problems), 'problem')} to fix", "waves", "Nothing yet.",
                    "The check is made to pass, then the plan is shown to you.")
-    return _at(4, f"plan ready: {planlib.summary(plan)}", "waves",
-               "Read the plan and approve it.",
-               "Approving puts the plan on GitHub, and wave 1 waits for your go.")
+    state, _ = approvals.plan_approval(approvals.plan_root(path), plan)
+    if state == "stale":
+        return _at(4, "the plan changed after you approved it", "waves",
+                   "Read the plan again. If it's right, type /approve plan.",
+                   "Nothing is built until you approve this version.")
+    if state == "missing":
+        return _at(4, f"plan ready: {planlib.summary(plan)}", "waves",
+                   "Read the plan. If it's right, type /approve plan.",
+                   "Approving puts the plan on GitHub, and wave 1 waits for your go.")
+    first = plan["waves"][0]["id"]
+    return _at(5, f"plan approved, {first} waiting for your go", "none",
+               f"Type /approve go {first} when you're ready for it to start.",
+               f"{first}'s slices are built and proven one at a time.")
 
 
 def _at(step: int, detail: str | None, skill: str, you: str, next_: str) -> dict:

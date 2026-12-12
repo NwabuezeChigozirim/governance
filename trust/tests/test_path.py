@@ -98,7 +98,7 @@ class WhereYouAre(unittest.TestCase):
         position = self.at(self.full)
         self.assertEqual(position["line"],
                          "Step 4 of 5 · Plan, part 2: How we'll build it · plan ready: 3 waves, 6 slices, 7 requirements")
-        self.assertEqual(position["you"], "Read the plan and approve it.")
+        self.assertEqual(position["you"], "Read the plan. If it's right, type /approve plan.")
 
     def test_an_unreadable_plan_says_so(self) -> None:
         (self.tmp / "plan.json").write_text("{not json", encoding="utf-8")

@@ -9,11 +9,16 @@ A record says what was approved (the words after `/approve`), when, in which hos
 session, and the host's id for the message. The same message is recorded once, however
 often its payload arrives.
 
+`/approve plan` also records the exact version of `plan/plan.json` as it stood when the
+owner sent the message. Any later change to the plan makes that approval stale until the
+owner approves again. A plan that fails its check can't be approved.
+
 Records live in the repository's Git folder (`.git/trust/approvals.jsonl`), which is never
 committed and which the hook guards. A folder without Git uses `.trust/approvals.jsonl`.
 
     python approvals.py list [repo]      the records, one per line
     python approvals.py list [repo] --json
+    python approvals.py plan [repo]      whether the plan's approval is current, stale or missing
 """
 
 from __future__ import annotations
@@ -27,10 +32,14 @@ import re
 import sys
 from typing import Any
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plan as planlib  # noqa: E402
+
 FILE = "approvals.jsonl"
 COMMAND = re.compile(r"\A\s*/(?:trust:)?approve(?![\w-])[ \t]*([^\r\n]*)")
 AGENT_SHELL = "TRUST_AGENT_SHELL"
 HOSTS = ("claude", "cursor")
+PLAN = Path("plan") / "plan.json"
 
 
 class Refused(Exception):
@@ -116,6 +125,50 @@ def read(root: str | os.PathLike) -> list[dict[str, Any]]:
     return out
 
 
+def plan_version(plan: dict[str, Any]) -> str:
+    """The plan's fingerprint: any change to its content changes it; reformatting the file doesn't."""
+    text = json.dumps(plan, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def plan_root(path: str | os.PathLike) -> Path:
+    """The project a plan file belongs to: the folder above `plan/`, else the file's own folder."""
+    folder = Path(path).resolve().parent
+    return folder.parent if folder.name == "plan" else folder
+
+
+def approving_plan(words: str) -> bool:
+    return words.split()[:1] == ["plan"]
+
+
+def plan_to_approve(root: Path) -> dict[str, Any]:
+    """The version of the plan an `/approve plan` sent now would approve, or Refused."""
+    path = Path(root) / PLAN
+    if not path.is_file():
+        raise Refused("there's no plan to approve yet")
+    try:
+        plan = planlib.load(path)
+    except planlib.PlanError as exc:
+        raise Refused(f"the plan file can't be read ({exc})") from exc
+    if not planlib.has_part2(plan):
+        raise Refused("the plan has no waves and slices yet, so there's nothing to approve")
+    problems = planlib.check(plan, path.parent)
+    if problems:
+        raise Refused(f"the plan has {len(problems)} problem{'' if len(problems) == 1 else 's'} to fix first, "
+                      f"starting with: {problems[0]}")
+    return {"version": plan_version(plan), "revision": plan.get("revision"), "summary": planlib.summary(plan)}
+
+
+def plan_approval(root: str | os.PathLike, plan: dict[str, Any]) -> tuple[str, dict[str, Any] | None]:
+    """("current" | "stale" | "missing", the latest plan approval). Current means it names
+    exactly this version of the plan."""
+    latest = next((item for item in reversed(read(root))
+                   if approving_plan(item["subject"]) and isinstance(item.get("plan"), dict)), None)
+    if latest is None:
+        return "missing", None
+    return ("current" if latest["plan"].get("version") == plan_version(plan) else "stale"), latest
+
+
 def record(root: str | os.PathLike, host: str, payload: dict[str, Any],
            env: dict[str, str] | None = None, now: datetime | None = None) -> dict[str, Any] | None:
     """Record the approval in the owner's message. Returns the new record, or None when the
@@ -132,6 +185,7 @@ def record(root: str | os.PathLike, host: str, payload: dict[str, Any],
     ident = message_id(host, payload)
     if any(item.get("message") == ident for item in read(root)):
         return None
+    shown = plan_to_approve(Path(root)) if approving_plan(words) else None
     item = {
         "subject": words,
         "at": (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -139,6 +193,8 @@ def record(root: str | os.PathLike, host: str, payload: dict[str, Any],
         "session": session(payload),
         "message": ident,
     }
+    if shown:
+        item["plan"] = shown
     path = records_file(root)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
@@ -148,15 +204,33 @@ def record(root: str | os.PathLike, host: str, payload: dict[str, Any],
 
 def describe(item: dict[str, Any]) -> str:
     what = item["subject"] or "(nothing named)"
+    if isinstance(item.get("plan"), dict):
+        what += f" (revision {item['plan'].get('revision')}, {item['plan'].get('version', '')[:15]})"
     return f"{item['at']} · {what} · {item['host']}"
 
 
 def main(argv: list[str]) -> int:
     args = [a for a in argv if a != "--json"]
-    if not args or args[0] != "list" or len(args) > 2:
-        print(__doc__.strip().splitlines()[-2].strip(), file=sys.stderr)
+    if not args or args[0] not in ("list", "plan") or len(args) > 2:
+        print("usage: approvals.py list|plan [repo] [--json]", file=sys.stderr)
         return 2
     root = project_root(args[1] if len(args) == 2 else ".")
+    if args[0] == "plan":
+        path = root / PLAN
+        try:
+            state, item = plan_approval(root, planlib.load(path))
+        except planlib.PlanError as exc:
+            print(f"The plan can't be read: {exc}", file=sys.stderr)
+            return 1
+        if "--json" in argv:
+            print(json.dumps({"state": state, "approval": item}, indent=2, ensure_ascii=False))
+        elif state == "current":
+            print(f"Approved: you approved this exact plan at {item['at']}.")
+        elif state == "stale":
+            print(f"Stale: the plan changed after you approved it at {item['at']}. Read it again and type /approve plan.")
+        else:
+            print("Not approved yet. Read the plan and type /approve plan.")
+        return 0 if state == "current" else 3
     items = read(root)
     if "--json" in argv:
         print(json.dumps(items, indent=2, ensure_ascii=False))
