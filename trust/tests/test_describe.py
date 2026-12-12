@@ -185,7 +185,7 @@ class StartingAPlan(unittest.TestCase):
     def test_cli_reports_part_1_and_renders_it(self) -> None:
         result = run("check", str(FSD_PLAN))
         self.assertEqual(result.returncode, 0, result.stdout)
-        self.assertEqual(result.stdout.strip(), "Part 1 passes (10 requirements). Part 2 isn't drafted yet.")
+        self.assertEqual(result.stdout.strip(), "Part 1 passes (10 requirements) and the stack isn't recorded yet. Part 2 isn't drafted yet.")
         text = run("render", str(FSD_PLAN)).stdout
         self.assertIn("### From the FSD (fsd.md)", text)
         self.assertIn("| FR-02 | Slots are 30-minute steps, from 30 minutes up to 4 hours |", text)

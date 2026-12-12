@@ -99,5 +99,37 @@
       "Store aisles",
       "Several lists"
     ]
-  }
+  },
+  "stack": [
+    {
+      "choice": "App",
+      "decision": "A web page that installs to the phone's home screen and works offline (a progressive web app), in TypeScript with React",
+      "why": "Opens in any phone browser with nothing to install (APP-01) and keeps ticks made with no signal (LST-04, D-2)",
+      "alternatives": [
+        "A native phone app",
+        "A plain web page with no offline support"
+      ]
+    },
+    {
+      "choice": "Sync and sign-in",
+      "decision": "Supabase: a hosted database that pushes changes to every open list, with sign-in and per-household access rules",
+      "why": "Ticks reach every member within seconds (LST-02) and only members see their list (HSE-02), with no server to run",
+      "alternatives": [
+        "Firebase",
+        "Our own small server"
+      ]
+    },
+    {
+      "choice": "Hosting",
+      "decision": "Vercel's free tier",
+      "why": "The owner's set-up item: one place to host it, with a link each member opens"
+    },
+    {
+      "choice": "Tests",
+      "decision": "Vitest for the code, Playwright to drive two browsers on one list",
+      "why": "The testing decisions ask for two browsers seeing each other's ticks, and a tick made offline arriving later"
+    }
+  ],
+  "stack_origin": "recommended",
+  "stack_accepted": "2026-12-12"
 }
