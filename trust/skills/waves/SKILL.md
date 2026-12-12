@@ -9,6 +9,10 @@ Turn part 1 and the stack into part 2: how the work will be built. Part 1 must p
 
 The plan lives in `plan/plan.json`. The script is `scripts/plan.py` in the Trust package. Nothing goes to GitHub in this step.
 
+## Every message
+
+Open every message with the step line that `python scripts/where.py plan/plan.json` prints, and end with its `You:` and `Next:` lines. Run it again whenever the step may have changed. Nothing is read from or written to GitHub before the plan is approved.
+
 ## 1. Find the risks
 
 List what could sink this project that hasn't been proven yet. Read part 1, the stack, the owner set-up items and the testing decisions. Typical risks: the core idea doesn't work, a hard requirement (offline, speed, a rule that must never break) can't be met, an outside service won't behave, the owner can't judge what they're shown.
