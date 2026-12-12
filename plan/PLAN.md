@@ -2,7 +2,7 @@
 
 The plan for rebuilding Trust, written with Trust's own method (see [docs/TRUST.md](../docs/TRUST.md)).
 
-**Status:** Revision 2, waiting for the owner's approval. Revision 1 was approved on 2026-11-28. W1 is signed off and W2 has its go. Revision 2 adds the two approval modes (GAT-07, D-8, S4.6).
+**Status:** Revision 2, approved by the owner on 2026-12-12. Revision 1 was approved on 2026-11-28. W1 is signed off and W2 has its go. Revision 2 adds the two approval modes (GAT-07, D-8, S4.6).
 
 ---
 
@@ -405,6 +405,7 @@ Waves still run one at a time in order, each after your go.
 | 2026-11-29 | W1 go | 1 | Owner's answer in the question tool. Issues [#30](https://github.com/NwabuezeChigozirim/governance/issues/30) to [#34](https://github.com/NwabuezeChigozirim/governance/issues/34) created for S1.1 to S1.5 |
 | 2026-12-12 | W1 signed off | 1 | Owner's answer in the question tool: signed off without running the exit demo. The Claude Code half was shown in S1.5 ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)); the Cursor half is unproven |
 | 2026-12-12 | W2 go | 1 | Owner's answer in the question tool. Issues [#40](https://github.com/NwabuezeChigozirim/governance/issues/40) to [#42](https://github.com/NwabuezeChigozirim/governance/issues/42) created for S2.1 to S2.3 |
+| 2026-12-12 | Revision 2 approved | 2 | Owner's answer in the question tool. Adds the two approval modes: GAT-07, D-8, S4.6. The S4.6 issue is created when W4 gets its go |
 
 ### On GitHub
 
