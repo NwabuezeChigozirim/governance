@@ -1,7 +1,7 @@
 {
   "format": 1,
   "title": "The new Trust",
-  "revision": 1,
+  "revision": 2,
   "source": "docs/TRUST.md",
   "part1": {
     "problem": "You describe a system and an agent builds it, but you can't see what it will do, in what order, or how far along it is. An agent can say something is finished without it being proven.\n\nThe current Trust tried to solve this, but:\n\n- It has 88 skills, 4 hooks, 7 scripts and 3 docs, most of them borrowed, and you don't understand or use most of them.\n- It starts from tickets. There's no plan you can read before work begins.\n- It has never been used end to end.",
@@ -133,7 +133,7 @@
       {
         "id": "GAT-01",
         "group": "Gates",
-        "text": "Only the owner can approve. An agent can't approve its own work, and this is enforced, not just asked for"
+        "text": "Only the owner can approve. An agent can't approve its own work, and this is enforced, not just asked for. The one exception is auto mode (GAT-07), which the owner switches on"
       },
       {
         "id": "GAT-02",
@@ -143,12 +143,12 @@
       {
         "id": "GAT-03",
         "group": "Gates",
-        "text": "A wave starts only when the owner gives it its go, and only after the previous wave is signed off"
+        "text": "A wave starts only when it gets its go, and only after the previous wave is signed off. The owner gives the go, or Trust does in auto mode"
       },
       {
         "id": "GAT-04",
         "group": "Gates",
-        "text": "Each slice's contract is approved by the owner before any code is written"
+        "text": "Each slice's contract is approved before any code is written: by the owner, or by Trust in auto mode"
       },
       {
         "id": "GAT-05",
@@ -159,6 +159,11 @@
         "id": "GAT-06",
         "group": "Gates",
         "text": "Changing an approved plan shows what the change affects and needs approval again. Work already finished keeps its original proof"
+      },
+      {
+        "group": "Gates",
+        "id": "GAT-07",
+        "text": "Each project runs in manual mode (the default) or auto mode, and only the owner switches between them, by a typed command. In auto mode Trust approves a slice's contract only when the previous slice is verified, with every criterion accounted for and closed, and gives a wave its go only when the previous wave is signed off. Plan approval and wave sign-off always stay with the owner"
       },
       {
         "id": "GH-01",
@@ -294,6 +299,10 @@
       {
         "id": "D-7",
         "text": "Trust is planned with its own method, and this plan is the first use of it"
+      },
+      {
+        "id": "D-8",
+        "text": "Approvals have two modes. Manual (the default): the owner's typed `/approve` is recorded the moment it is sent, and the agent never runs an approval step. Auto: Trust may approve slice contracts and wave go, never the plan or a wave sign-off. Auto mode is built last in W4 (S4.6) (Owner's choice, 2026-12-12)"
       }
     ],
     "owner_setup": [
@@ -497,14 +506,14 @@
         {
           "id": "S2.1",
           "name": "Owner-only approval",
-          "outcome": "Only a message you typed creates an approval. Agents can't write one. Works through both host adapters",
+          "outcome": "Only a message you typed creates an approval, recorded the moment you send it. Agents can't write one. Works through both host adapters",
           "serves": [
             "GAT-01"
           ],
           "depends_on": [
             "S1.5"
           ],
-          "tests": "Fake hook payloads for each host: a typed `/approve` grants once. Agent writes, reuse, expiry and another chat are refused",
+          "tests": "Fake hook payloads for each host: a typed `/approve` is recorded once, when the message is sent. A replayed message records nothing. Agent writes to the records are blocked. A message the agent wrote can't approve",
           "evidence": "A blocked attempt and an accepted approval in each host"
         },
         {
@@ -712,6 +721,21 @@
           ],
           "tests": "Correct report at every point of the demo, from a fresh chat",
           "evidence": "`/next` output at each point"
+        },
+        {
+          "id": "S4.6",
+          "name": "Auto mode",
+          "outcome": "You switch a project to auto mode, and back, by typed command. In auto mode Trust approves the next slice's contract once the previous slice is verified and closed, and gives the next wave its go once the previous one is signed off",
+          "serves": [
+            "GAT-07"
+          ],
+          "depends_on": [
+            "S2.1",
+            "S4.3",
+            "S4.4"
+          ],
+          "tests": "Only a typed command switches mode. A contract is approved only after a verified, closed previous slice, and refused otherwise. A wave go only after sign-off. Plan approval and sign-off are never automatic",
+          "evidence": "An automatic approval and a refusal on the disposable repo"
         }
       ]
     },

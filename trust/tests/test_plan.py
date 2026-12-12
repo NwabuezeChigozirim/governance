@@ -45,10 +45,10 @@ class TheApprovedPlan(unittest.TestCase):
 
     def test_fixes_the_total(self) -> None:
         plan = good()
-        self.assertEqual(planlib.summary(plan), "7 waves, 26 slices, 49 requirements")
+        self.assertEqual(planlib.summary(plan), "7 waves, 27 slices, 50 requirements")
 
     def test_matches_the_approved_markdown(self) -> None:
-        """plan.json is a faithful copy of revision 1: same requirements, slices, links and demos."""
+        """plan.json is a faithful copy of the approved revision: same requirements, slices, links and demos."""
         md = PLAN_MD.read_text(encoding="utf-8")
         plan = good()
         part2 = md[md.index("# Part 2"):]
@@ -184,7 +184,7 @@ class ThreeZoomLevels(unittest.TestCase):
     def test_overview_lists_every_wave_with_its_demo_and_the_graph(self) -> None:
         plan = good()
         text = planlib.render_overview(plan)
-        self.assertIn("7 waves and 26 slices covering all 49 requirements.", text)
+        self.assertIn("7 waves and 27 slices covering all 50 requirements.", text)
         for wave in plan["waves"]:
             self.assertIn(f"| {wave['id']} | {wave['name']} |", text)
             self.assertIn(wave["exit_demo"], text)
@@ -197,7 +197,7 @@ class ThreeZoomLevels(unittest.TestCase):
         self.assertTrue(text.startswith("## W4 · The whole build on GitHub\n"))
         for label in ("**Why now.**", "**Exit demo.**", "**Hands over.**", "**Defers.** Plan changes after approval → W5.", "**Your set-up.**"):
             self.assertIn(label, text)
-        self.assertEqual(len(re.findall(r"^\| S4\.\d ", text, re.M)), 5)
+        self.assertEqual(len(re.findall(r"^\| S4\.\d ", text, re.M)), 6)
 
     def test_slice_card(self) -> None:
         text = planlib.render_slice(good(), "S1.3")
@@ -224,7 +224,7 @@ class CommandLine(unittest.TestCase):
         result = run("check", str(PLAN_JSON))
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("The plan passes", result.stdout)
-        self.assertIn("7 waves, 26 slices, 49 requirements", result.stdout)
+        self.assertIn("7 waves, 27 slices, 50 requirements", result.stdout)
 
     def test_check_fails_on_a_broken_plan_and_names_the_problem(self) -> None:
         plan = good()

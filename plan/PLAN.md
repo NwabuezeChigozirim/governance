@@ -2,7 +2,7 @@
 
 The plan for rebuilding Trust, written with Trust's own method (see [docs/TRUST.md](../docs/TRUST.md)).
 
-**Status:** Revision 1, approved by the owner on 2026-11-28. W1 got its go on 2026-11-29 and is being built.
+**Status:** Revision 2, waiting for the owner's approval. Revision 1 was approved on 2026-11-28. W1 is signed off and W2 has its go. Revision 2 adds the two approval modes (GAT-07, D-8, S4.6).
 
 ---
 
@@ -28,7 +28,7 @@ The current Trust tried to solve this, but:
 
 ## Requirements
 
-Each ID is permanent. These 49 requirements are the total the build is measured against.
+Each ID is permanent. These 50 requirements are the total the build is measured against.
 
 ### The path and how Trust talks
 
@@ -81,12 +81,13 @@ Each ID is permanent. These 49 requirements are the total the build is measured 
 
 | ID | Requirement |
 |---|---|
-| GAT-01 | Only the owner can approve. An agent can't approve its own work, and this is enforced, not just asked for |
+| GAT-01 | Only the owner can approve. An agent can't approve its own work, and this is enforced, not just asked for. The one exception is auto mode (GAT-07), which the owner switches on |
 | GAT-02 | Plan approval is tied to the exact plan version the owner was shown |
-| GAT-03 | A wave starts only when the owner gives it its go, and only after the previous wave is signed off |
-| GAT-04 | Each slice's contract is approved by the owner before any code is written |
+| GAT-03 | A wave starts only when it gets its go, and only after the previous wave is signed off. The owner gives the go, or Trust does in auto mode |
+| GAT-04 | Each slice's contract is approved before any code is written: by the owner, or by Trust in auto mode |
 | GAT-05 | A wave can be signed off only when all its slices are merged with proof and the owner has watched the demo. A failed demo keeps the wave open |
 | GAT-06 | Changing an approved plan shows what the change affects and needs approval again. Work already finished keeps its original proof |
+| GAT-07 | Each project runs in manual mode (the default) or auto mode, and only the owner switches between them, by a typed command. In auto mode Trust approves a slice's contract only when the previous slice is verified, with every criterion accounted for and closed, and gives a wave its go only when the previous wave is signed off. Plan approval and wave sign-off always stay with the owner |
 
 ### GitHub
 
@@ -150,6 +151,7 @@ Each ID is permanent. These 49 requirements are the total the build is measured 
 | D-5 | Bug fixes take a short path |
 | D-6 | Trust is rebuilt fresh in this repository. Old parts come across only when a slice needs them, and the old plugin is removed at the end |
 | D-7 | Trust is planned with its own method, and this plan is the first use of it |
+| D-8 | Approvals have two modes. Manual (the default): the owner's typed `/approve` is recorded the moment it is sent, and the agent never runs an approval step. Auto: Trust may approve slice contracts and wave go, never the plan or a wave sign-off. Auto mode is built last in W4 (S4.6) (Owner's choice, 2026-12-12) |
 
 ## Owner set-up items
 
@@ -202,14 +204,14 @@ Trust can't manage its own build until its parts exist, so the early gates are k
 
 ## Overview
 
-7 waves and 26 slices covering all 49 requirements.
+7 waves and 27 slices covering all 50 requirements.
 
 | Wave | Capability you'll watch | Why now (the risk it removes) | Slices | Hands to later waves |
 |---|---|---|---|---|
 | W1 | See the whole plan before anything is built | Clarity is the reason for the rebuild. If the plan doesn't read clearly, nothing else matters | 5 | Plan file format, plan checker, local status reading |
 | W2 | Only you can say yes | Approvals have never been enforced in a real session. Without that, every later "approved" is just words | 3 | Owner approval records used by every gate |
 | W3 | One slice proven from card to merged pull request | "Done means proven" is Trust's core promise and has never run end to end | 5 | Contract, receipt and separate-check formats, and slice status from evidence |
-| W4 | The whole build on GitHub | Outside API, permissions and duplicates; the "always know where you are" view | 5 | Project, milestones, issues and the build-time `/next` |
+| W4 | The whole build on GitHub | Outside API, permissions and duplicates; the "always know where you are" view | 6 | Project, milestones, issues and the build-time `/next` |
 | W5 | Change course without losing proof | Real plans change. A change must not quietly loosen finished work | 2 | Revision records |
 | W6 | Extra checks a project can switch on | Code quality and testers add value but build on the proof loop | 3 | Rule baseline, tester verdicts |
 | W7 | Ready to use and share | Packaging and clean-up are only safe once everything works | 3 | The finished Trust |
@@ -269,7 +271,7 @@ Waves still run one at a time in order, each after your go.
 
 | Slice | Outcome | Serves | Depends on | Tests | Acceptance evidence |
 |---|---|---|---|---|---|
-| S2.1 Owner-only approval | Only a message you typed creates an approval. Agents can't write one. Works through both host adapters | GAT-01 | S1.5 | Fake hook payloads for each host: a typed `/approve` grants once. Agent writes, reuse, expiry and another chat are refused | A blocked attempt and an accepted approval in each host |
+| S2.1 Owner-only approval | Only a message you typed creates an approval, recorded the moment you send it. Agents can't write one. Works through both host adapters | GAT-01 | S1.5 | Fake hook payloads for each host: a typed `/approve` is recorded once, when the message is sent. A replayed message records nothing. Agent writes to the records are blocked. A message the agent wrote can't approve | A blocked attempt and an accepted approval in each host |
 | S2.2 Approve the plan | The approval names the plan version. Any later change makes it stale | GAT-02 | S2.1, S1.1 | Approve, edit, check: stale. Approve again: current | The approval record before and after the edit |
 | S2.3 No edits without a contract | File edits are blocked until a contract is frozen. Planning files stay editable | BLD-02 | S2.1 | Edit tool calls to source files are blocked; plan files are allowed | A blocked edit in each host |
 
@@ -311,6 +313,7 @@ Waves still run one at a time in order, each after your go.
 | S4.3 Board status from evidence | The board's status field follows each slice's real status | GH-04 | S4.2, S3.5 | A hand-closed issue and a dragged card don't change status. A merged slice with proof does | The board after the demo |
 | S4.4 Wave demo and sign-off | When all slices are merged with proof, Trust gives you the demo steps. Your sign-off closes the wave; a failed demo keeps it open | GAT-05 | S4.3 | Sign-off refused with an unmerged slice. Failed demo recorded and wave left open | The sign-off record |
 | S4.5 `/next` during the build | `/next` shows wave W of N, slice X of Y, and verified and merged counts against the total | NXT-01, PTH-05 | S4.3 | Correct report at every point of the demo, from a fresh chat | `/next` output at each point |
+| S4.6 Auto mode | You switch a project to auto mode, and back, by typed command. In auto mode Trust approves the next slice's contract once the previous slice is verified and closed, and gives the next wave its go once the previous one is signed off | GAT-07 | S2.1, S4.3, S4.4 | Only a typed command switches mode. A contract is approved only after a verified, closed previous slice, and refused otherwise. A wave go only after sign-off. Plan approval and sign-off are never automatic | An automatic approval and a refusal on the disposable repo |
 
 ---
 
@@ -368,31 +371,31 @@ Waves still run one at a time in order, each after your go.
 
 | Requirement | Slice | | Requirement | Slice |
 |---|---|---|---|---|
-| PTH-01 | S1.5 | | GAT-01 | S2.1 |
-| PTH-02 | S1.5 | | GAT-02 | S2.2 |
-| PTH-03 | S1.2 | | GAT-03 | S4.2 |
-| PTH-04 | S1.2 | | GAT-04 | S3.1 |
-| PTH-05 | S1.5, S4.5 | | GAT-05 | S4.4 |
-| DSC-01 | S1.2 | | GAT-06 | S5.1 |
-| DSC-02 | S1.2 | | GH-01 | S1.5 |
-| DSC-03 | S1.2 | | GH-02 | S4.1 |
-| DSC-04 | S1.2 | | GH-03 | S4.2 |
-| PL1-01 | S1.2 | | GH-04 | S4.3 |
-| PL1-02 | S1.2 | | BLD-01 | S3.1 |
-| PL1-03 | S1.1 | | BLD-02 | S2.3 |
-| STK-01 | S1.3 | | BLD-03 | S3.2 |
-| STK-02 | S1.3 | | BLD-04 | S3.3 |
-| PL2-01 | S1.4 | | BLD-05 | S3.4 |
-| PL2-02 | S1.4 | | BLD-06 | S3.5 |
-| PL2-03 | S1.4 | | BLD-07 | S6.3 |
-| PL2-04 | S1.1 | | RUL-01 | S6.1 |
-| PL2-05 | S1.1 | | RUL-02 | S6.1 |
-| PL2-06 | S1.1 | | RUL-03 | S6.2 |
-| PL2-07 | S1.1 | | FIX-01 | S5.2 |
-| PL2-08 | S7.1 | | FIX-02 | S5.2 |
-| NXT-01 | S4.5 | | PKG-01 | S7.2 |
-| NXT-02 | S1.5 | | PKG-02 | S7.2 |
-| | | | PKG-03 | S7.3 |
+| PTH-01 | S1.5 | | GAT-04 | S3.1 |
+| PTH-02 | S1.5 | | GAT-05 | S4.4 |
+| PTH-03 | S1.2 | | GAT-06 | S5.1 |
+| PTH-04 | S1.2 | | GAT-07 | S4.6 |
+| PTH-05 | S1.5, S4.5 | | GH-01 | S1.5 |
+| DSC-01 | S1.2 | | GH-02 | S4.1 |
+| DSC-02 | S1.2 | | GH-03 | S4.2 |
+| DSC-03 | S1.2 | | GH-04 | S4.3 |
+| DSC-04 | S1.2 | | BLD-01 | S3.1 |
+| PL1-01 | S1.2 | | BLD-02 | S2.3 |
+| PL1-02 | S1.2 | | BLD-03 | S3.2 |
+| PL1-03 | S1.1 | | BLD-04 | S3.3 |
+| STK-01 | S1.3 | | BLD-05 | S3.4 |
+| STK-02 | S1.3 | | BLD-06 | S3.5 |
+| PL2-01 | S1.4 | | BLD-07 | S6.3 |
+| PL2-02 | S1.4 | | RUL-01 | S6.1 |
+| PL2-03 | S1.4 | | RUL-02 | S6.1 |
+| PL2-04 | S1.1 | | RUL-03 | S6.2 |
+| PL2-05 | S1.1 | | FIX-01 | S5.2 |
+| PL2-06 | S1.1 | | FIX-02 | S5.2 |
+| PL2-07 | S1.1 | | NXT-01 | S4.5 |
+| PL2-08 | S7.1 | | NXT-02 | S1.5 |
+| GAT-01 | S2.1 | | PKG-01 | S7.2 |
+| GAT-02 | S2.2 | | PKG-02 | S7.2 |
+| GAT-03 | S4.2 | | PKG-03 | S7.3 |
 
 ## Approvals
 
@@ -426,8 +429,8 @@ Created on 2026-11-29 from the approved revision 1. No issues exist until a wave
 | W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)), S1.2 merged ([#36](https://github.com/NwabuezeChigozirim/governance/pull/36)), S1.3 merged ([#37](https://github.com/NwabuezeChigozirim/governance/pull/37)), S1.4 merged ([#38](https://github.com/NwabuezeChigozirim/governance/pull/38)), S1.5 merged ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)). Signed off 2026-12-12 without the demo, by the owner's choice. Cursor not yet proven | 5 of 5 |
 | W2 | Go given 2026-12-12. Issues [#40](https://github.com/NwabuezeChigozirim/governance/issues/40) to [#42](https://github.com/NwabuezeChigozirim/governance/issues/42) | 0 of 3 |
 | W3 | Waiting | 0 of 5 |
-| W4 | Waiting | 0 of 5 |
+| W4 | Waiting | 0 of 6 |
 | W5 | Waiting | 0 of 2 |
 | W6 | Waiting | 0 of 3 |
 | W7 | Waiting | 0 of 3 |
-| **Total** | | **5 of 26** |
+| **Total** | | **5 of 27** |
