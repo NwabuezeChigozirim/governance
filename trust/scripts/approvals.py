@@ -38,6 +38,7 @@ import sys
 from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import contract as contractlib  # noqa: E402
 import plan as planlib  # noqa: E402
 
 FILE = "approvals.jsonl"
@@ -154,10 +155,29 @@ def contract_version(root: str | os.PathLike, slice_id: str) -> str | None:
 
 
 def contract_to_approve(root: Path, slice_id: str) -> dict[str, Any]:
+    """The version of a slice's contract an `/approve <slice>` sent now would freeze, or Refused.
+    A contract must pass its check against the plan's card before it can be frozen."""
     version = contract_version(root, slice_id)
     if version is None:
         raise Refused(f"there's no readable contract for {slice_id} in "
                       f"{(CONTRACTS / (slice_id + '.json')).as_posix()} yet")
+    try:
+        plan = planlib.load(Path(root) / PLAN)
+    except planlib.PlanError as exc:
+        raise Refused(f"the plan can't be read, so the contract can't be checked ({exc})") from exc
+    state, _ = plan_approval(root, plan)
+    if state != "current":
+        raise Refused("the plan isn't approved yet, so no contract can be frozen. Approve the plan first "
+                      "with /approve plan" if state == "missing" else
+                      "the plan changed after you approved it, so no contract can be frozen until you "
+                      "approve this version with /approve plan")
+    contract = json.loads((Path(root) / CONTRACTS / f"{slice_id}.json").read_text(encoding="utf-8"))
+    if contract.get("slice") != slice_id:
+        raise Refused(f"the contract in {slice_id}.json is for {contract.get('slice')!r}, not {slice_id}")
+    problems = contractlib.check(plan, contract)
+    if problems:
+        raise Refused(f"the contract for {slice_id} isn't complete ({len(problems)} "
+                      f"problem{'' if len(problems) == 1 else 's'}), starting with: {problems[0]}")
     return {"slice": slice_id, "version": version}
 
 
@@ -249,6 +269,8 @@ def describe(item: dict[str, Any]) -> str:
     what = item["subject"] or "(nothing named)"
     if isinstance(item.get("plan"), dict):
         what += f" (revision {item['plan'].get('revision')}, {item['plan'].get('version', '')[:15]})"
+    if isinstance(item.get("contract"), dict):
+        what += f" (contract {item['contract'].get('version', '')[:15]})"
     return f"{item['at']} · {what} · {item['host']}"
 
 

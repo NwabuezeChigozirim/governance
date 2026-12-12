@@ -22,6 +22,7 @@ TRUST = Path(__file__).resolve().parents[1]
 HOOK = TRUST / "hooks" / "trust_hook.py"
 sys.path.insert(0, str(TRUST / "scripts"))
 import approvals  # noqa: E402
+import contract as contractlib  # noqa: E402
 import where as wherelib  # noqa: E402
 
 HOSTS = ("claude", "cursor")
@@ -313,6 +314,23 @@ class ApproveThePlan(Repo):
         self.assertIn("/approve plan", position["you"])
 
 
+def write_contract(root: Path, sid: str = "S1.1", command: str | None = "python -m unittest") -> Path:
+    """A contract for the sample plan's slice, drafted from its card; complete unless command is None."""
+    plan = json.loads((root / "plan" / "plan.json").read_text(encoding="utf-8"))
+    made = contractlib.draft(plan, sid)
+    if command is not None:
+        for item in made["criteria"]:
+            item["command"] = command if item["kind"] == "test" else "show: a screenshot"
+    if approvals.plan_approval(root, plan)[0] != "current":
+        approvals.record(root, "claude", typed("claude", "/approve plan", ident=f"setup-{len(approvals.read(root))}"),
+                         env={})
+    folder = root / "plan" / "contracts"
+    folder.mkdir(parents=True, exist_ok=True)
+    path = folder / f"{sid}.json"
+    path.write_text(json.dumps(made), encoding="utf-8")
+    return path
+
+
 class NoEditsWithoutAContract(Repo):
     """S2.3 (BLD-02): file edits are blocked until a contract is frozen; planning files stay editable."""
 
@@ -325,10 +343,8 @@ class NoEditsWithoutAContract(Repo):
         out = self.run_hook(host, "tool", self.write_call(host, name, target))
         return "deny" if "deny" in json.dumps(out) else "allow"
 
-    def contract(self, sid: str = "S1.1", goal: str = "Add the list") -> None:
-        folder = self.root / "plan" / "contracts"
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / f"{sid}.json").write_text(json.dumps({"slice": sid, "goal": goal}), encoding="utf-8")
+    def contract(self, sid: str = "S1.1", command: str = "python -m unittest") -> None:
+        write_contract(self.root, sid, command)
 
     def test_source_edits_are_blocked_and_plan_files_allowed(self) -> None:
         for host, names in self.WRITES.items():
@@ -390,7 +406,7 @@ class NoEditsWithoutAContract(Repo):
         self.contract()
         self.run_hook("claude", "prompt", typed("claude", "/approve S1.1"))
         self.assertEqual(self.outcome("claude", "Edit", "src/app.py"), "allow")
-        self.contract(goal="Add the list and sharing")
+        self.contract(command="pytest -q")
         self.assertEqual(approvals.frozen_contracts(self.root), [])
         self.assertEqual(self.outcome("claude", "Edit", "src/app.py"), "deny")
         self.run_hook("claude", "prompt", typed("claude", "/approve S1.1", ident="again"))
@@ -403,6 +419,67 @@ class NoEditsWithoutAContract(Repo):
         out = self.run_hook("cursor", "prompt", typed("cursor", "/approve S9.9"))
         self.assertFalse(out["continue"])
         self.assertEqual(self.records(), [])
+
+
+class FreezingAContract(Repo):
+    """S3.1 (BLD-01, GAT-04): only the owner's /approve freezes a complete contract, and a frozen one can't change."""
+
+    def denied(self, host: str, payload: dict) -> str:
+        out = json.dumps(self.run_hook(host, "tool", payload))
+        return "frozen" if "is frozen" in out else "deny" if "deny" in out else "allow"
+
+    def test_a_complete_contract_isnt_frozen_until_you_approve_it(self) -> None:
+        write_contract(self.root, "S1.2")
+        self.assertEqual(approvals.frozen_contracts(self.root), [])
+        self.run_hook("claude", "prompt", typed("claude", "/approve S1.2"))
+        self.assertEqual(approvals.frozen_contracts(self.root), ["S1.2"])
+
+    def test_an_incomplete_contract_cant_be_frozen(self) -> None:
+        write_contract(self.root, "S1.2", command=None)
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve S1.2"))
+        self.assertEqual(out["decision"], "block")
+        self.assertIn("isn't complete (3 problems), starting with: Criterion T1 has no command", out["reason"])
+        out = self.run_hook("cursor", "prompt", typed("cursor", "/approve S1.2"))
+        self.assertFalse(out["continue"])
+        self.assertEqual([r for r in self.records() if "contract" in r], [])
+
+    def test_no_contract_is_frozen_before_the_plan_is_approved(self) -> None:
+        write_contract(self.root, "S1.2")
+        plan_file = self.root / "plan" / "plan.json"
+        plan = json.loads(plan_file.read_text(encoding="utf-8"))
+        plan["title"] += " (edited)"
+        plan_file.write_text(json.dumps(plan), encoding="utf-8")
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve S1.2"))
+        self.assertIn("the plan changed after you approved it", out["reason"])
+        (approvals.records_file(self.root)).unlink()
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve S1.2", ident="m2"))
+        self.assertIn("the plan isn't approved yet", out["reason"])
+        self.assertEqual(approvals.frozen_contracts(self.root), [])
+
+    def test_a_contract_filed_under_the_wrong_slice_cant_be_frozen(self) -> None:
+        path = write_contract(self.root, "S1.2")
+        path.rename(path.with_name("S1.3.json"))
+        out = self.run_hook("claude", "prompt", typed("claude", "/approve S1.3"))
+        self.assertIn("is for 'S1.2', not S1.3", out["reason"])
+
+    def test_a_frozen_contract_cant_be_changed_by_the_agent(self) -> None:
+        write_contract(self.root, "S1.2")
+        write_contract(self.root, "S1.3")
+        target = "plan/contracts/S1.2.json"
+        for host in HOSTS:
+            self.assertEqual(self.denied(host, tool(host, "Write", file_path=target, path=target)), "allow")
+        self.run_hook("claude", "prompt", typed("claude", "/approve S1.2"))
+        for host, shell in (("claude", "Bash"), ("cursor", "Shell")):
+            with self.subTest(host=host):
+                for name in ("Write", "Edit", "Delete", "StrReplace"):
+                    self.assertEqual(self.denied(host, tool(host, name, file_path=target, path=target)), "frozen")
+                for command in (f"echo '{{}}' > {target}", f"rm {target}", "rm -rf plan/contracts",
+                                f"sed -i 's/a/b/' {target}", f"mv {target} plan/old.json"):
+                    self.assertEqual(self.denied(host, tool(host, shell, command=command)), "frozen", command)
+                other = "plan/contracts/S1.3.json"
+                self.assertEqual(self.denied(host, tool(host, "Write", file_path=other, path=other)), "allow")
+                self.assertEqual(self.denied(host, tool(host, "Read", file_path=target, path=target)), "allow")
+        self.assertEqual(approvals.frozen_contracts(self.root), ["S1.2"])
 
 
 class Records(unittest.TestCase):

@@ -45,6 +45,9 @@ NO_CONTRACT = ("Trust: no slice contract is frozen yet, so only files under plan
                "or a command. Write the slice's contract in plan/contracts/<slice>.json, show it to the owner, and "
                "ask them to type /approve <slice> (for example /approve S1.1). Then retry. Don't look for another "
                "way to change the files.")
+FROZEN = ("Trust: this slice's contract is frozen: the owner approved it exactly as it is, so it can't change. "
+          "If it needs to change, tell the owner what and why. They decide whether a new version is drafted "
+          "and approved.")
 NOT_YOURS = ("Trust: only the owner approves, by typing /approve as their own message. "
              "Show the owner what needs approving and ask them to type it. Do not try again another way.")
 
@@ -119,6 +122,17 @@ def shell_writes(command: str) -> list[str] | None:
     return targets
 
 
+def touches_frozen(root: Path, path: str) -> bool:
+    """Whether a path is a frozen contract, or the folder that holds the contracts."""
+    contracts = root / approvals.CONTRACTS
+    if not inside(path, contracts, root):
+        return False
+    frozen = approvals.frozen_contracts(root)
+    target = (Path(path) if Path(path).is_absolute() else root / path).resolve()
+    return target == contracts.resolve() and bool(frozen) or \
+        any(target == (contracts / f"{sid}.json").resolve() for sid in frozen)
+
+
 def refusal(root: Path, payload: dict[str, Any]) -> str | None:
     """Why this tool call must not run, or None to leave it to the host's own checks."""
     tool, command, paths = tool_parts(payload)
@@ -127,6 +141,8 @@ def refusal(root: Path, payload: dict[str, Any]) -> str | None:
         return "Trust: the approval records are written only when the owner sends /approve. " \
                "You can read them, never change them."
     if tool.lower() in WRITE_TOOLS and (root / approvals.PLAN).is_file():
+        if any(touches_frozen(root, p) for p in paths):
+            return FROZEN
         outside = [p for p in paths if inside(p, root, root) and not inside(p, root / "plan", root)
                    and not inside(p, folder, root)]
         if outside and not approvals.frozen_contracts(root):
@@ -136,6 +152,8 @@ def refusal(root: Path, payload: dict[str, Any]) -> str | None:
         cwd = Path(str((payload.get("tool_input") or {}).get("cwd") or payload.get("cwd") or root))
         base = cwd if cwd.is_absolute() else root / cwd
         placed = None if writes is None else [w if Path(w).is_absolute() else str(base / w) for w in writes]
+        if placed and any(touches_frozen(root, w) for w in placed):
+            return FROZEN
         risky = placed is None or any(inside(w, root, root) and not inside(w, root / "plan", root) for w in placed)
         if risky and not approvals.frozen_contracts(root):
             return NO_CONTRACT
