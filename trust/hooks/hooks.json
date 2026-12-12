@@ -1,0 +1,14 @@
+{
+  "description": "Trust: only the owner's own /approve message creates an approval.",
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/trust_hook.py\" claude session-start", "timeout": 10}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/trust_hook.py\" claude prompt", "timeout": 10}]}
+    ],
+    "PreToolUse": [
+      {"matcher": "*", "hooks": [{"type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/trust_hook.py\" claude tool", "timeout": 10}]}
+    ]
+  }
+}
