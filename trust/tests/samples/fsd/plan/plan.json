@@ -1,0 +1,102 @@
+{
+  "format": 1,
+  "title": "Meeting room booking",
+  "revision": 1,
+  "part1": {
+    "fsd": {
+      "path": "fsd.md",
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06",
+        "NFR-01",
+        "NFR-02"
+      ]
+    },
+    "clarifications": [
+      {
+        "id": "FR-02",
+        "text": "Slots are 30-minute steps, from 30 minutes up to 4 hours"
+      },
+      {
+        "id": "FR-05",
+        "text": "In this release, with one office manager role"
+      },
+      {
+        "id": "FR-06",
+        "text": "In this release; capacity and equipment are text the office manager sets"
+      }
+    ],
+    "problem": "Staff book the three meeting rooms on a shared spreadsheet. Double bookings happen every week and nobody can see from their desk whether a room is free.",
+    "who": [
+      {
+        "who": "Staff (12 people)",
+        "needs": "See which rooms are free and book or cancel their own bookings"
+      },
+      {
+        "who": "Office manager",
+        "needs": "Set up rooms and cancel any booking"
+      }
+    ],
+    "requirements": [
+      {
+        "id": "ADD-01",
+        "text": "The office manager can add a room and edit its name, capacity and equipment"
+      },
+      {
+        "id": "ADD-02",
+        "text": "When someone else cancels a booking, the person who made it gets an email"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Booking",
+        "meaning": "One room held by one person for one slot",
+        "avoid": [
+          "reservation",
+          "meeting"
+        ]
+      },
+      {
+        "term": "Slot",
+        "meaning": "A start time and length in 30-minute steps"
+      },
+      {
+        "term": "Office manager",
+        "meaning": "The one person who sets up rooms and can cancel any booking",
+        "avoid": [
+          "admin"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-1",
+        "text": "The FSD's 'Should' and 'Could' requirements are both in this release"
+      }
+    ],
+    "owner_setup": [
+      {
+        "item": "A Google sign-in set up for the company's accounts",
+        "needed_by": "The first demo",
+        "done_when": "A staff member can sign in"
+      },
+      {
+        "item": "An email account the app can send from",
+        "needed_by": "ADD-02",
+        "done_when": "A test email arrives"
+      }
+    ],
+    "testing": [
+      "Two people booking the same slot at once: one succeeds, one is refused",
+      "Page load timed on the office Wi-Fi"
+    ],
+    "out_of_scope": [
+      "Recurring bookings",
+      "Rooms in other offices"
+    ]
+  }
+}
