@@ -421,11 +421,11 @@ Created on 2026-11-29 from the approved revision 1. No issues exist until a wave
 
 | Wave | Gate | Slices verified |
 |---|---|---|
-| W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)), S1.2 merged ([#36](https://github.com/NwabuezeChigozirim/governance/pull/36)), S1.3 merged ([#37](https://github.com/NwabuezeChigozirim/governance/pull/37)), S1.4 merged ([#38](https://github.com/NwabuezeChigozirim/governance/pull/38)) | 4 of 5 |
+| W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)), S1.2 merged ([#36](https://github.com/NwabuezeChigozirim/governance/pull/36)), S1.3 merged ([#37](https://github.com/NwabuezeChigozirim/governance/pull/37)), S1.4 merged ([#38](https://github.com/NwabuezeChigozirim/governance/pull/38)), S1.5 merged ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)). Exit demo next: the owner runs the Cursor half | 5 of 5 |
 | W2 | Waiting | 0 of 3 |
 | W3 | Waiting | 0 of 5 |
 | W4 | Waiting | 0 of 5 |
 | W5 | Waiting | 0 of 2 |
 | W6 | Waiting | 0 of 3 |
 | W7 | Waiting | 0 of 3 |
-| **Total** | | **4 of 26** |
+| **Total** | | **5 of 26** |
