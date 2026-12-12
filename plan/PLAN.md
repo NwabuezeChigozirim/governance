@@ -400,6 +400,8 @@ Waves still run one at a time in order, each after your go.
 |---|---|---|---|
 | 2026-11-28 | Plan approved | 1 | Owner's answer in the question tool |
 | 2026-11-29 | W1 go | 1 | Owner's answer in the question tool. Issues [#30](https://github.com/NwabuezeChigozirim/governance/issues/30) to [#34](https://github.com/NwabuezeChigozirim/governance/issues/34) created for S1.1 to S1.5 |
+| 2026-12-12 | W1 signed off | 1 | Owner's answer in the question tool: signed off without running the exit demo. The Claude Code half was shown in S1.5 ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)); the Cursor half is unproven |
+| 2026-12-12 | W2 go | 1 | Owner's answer in the question tool. Issues [#40](https://github.com/NwabuezeChigozirim/governance/issues/40) to [#42](https://github.com/NwabuezeChigozirim/governance/issues/42) created for S2.1 to S2.3 |
 
 ### On GitHub
 
@@ -421,8 +423,8 @@ Created on 2026-11-29 from the approved revision 1. No issues exist until a wave
 
 | Wave | Gate | Slices verified |
 |---|---|---|
-| W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)), S1.2 merged ([#36](https://github.com/NwabuezeChigozirim/governance/pull/36)), S1.3 merged ([#37](https://github.com/NwabuezeChigozirim/governance/pull/37)), S1.4 merged ([#38](https://github.com/NwabuezeChigozirim/governance/pull/38)), S1.5 merged ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)). Exit demo next: the owner runs the Cursor half | 5 of 5 |
-| W2 | Waiting | 0 of 3 |
+| W1 | Go given 2026-11-29. S1.1 merged ([#35](https://github.com/NwabuezeChigozirim/governance/pull/35)), S1.2 merged ([#36](https://github.com/NwabuezeChigozirim/governance/pull/36)), S1.3 merged ([#37](https://github.com/NwabuezeChigozirim/governance/pull/37)), S1.4 merged ([#38](https://github.com/NwabuezeChigozirim/governance/pull/38)), S1.5 merged ([#39](https://github.com/NwabuezeChigozirim/governance/pull/39)). Signed off 2026-12-12 without the demo, by the owner's choice. Cursor not yet proven | 5 of 5 |
+| W2 | Go given 2026-12-12. Issues [#40](https://github.com/NwabuezeChigozirim/governance/issues/40) to [#42](https://github.com/NwabuezeChigozirim/governance/issues/42) | 0 of 3 |
 | W3 | Waiting | 0 of 5 |
 | W4 | Waiting | 0 of 5 |
 | W5 | Waiting | 0 of 2 |
