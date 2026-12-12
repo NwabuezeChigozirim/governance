@@ -32,3 +32,8 @@ Summary shown; owner chose **"Yes, that's right (Recommended)"**.
 10. Which stack should the list be built with? → **An offline-ready web app in TypeScript and React, Supabase for live sync and sign-in, hosted on Vercel (Recommended)**: it opens in a phone browser with nothing to install, ticks reach everyone in seconds, and it works with no signal · a native phone app (needs installing, against APP-01) · our own small server instead of Supabase (more to run and look after)
 
 Owner chose the recommendation, so it was recorded with `stack_accepted`.
+
+## Step 4: Waves
+**Risks found, riskiest first:** ticks don't reach the other phones fast enough (LST-02); a tick made with no signal is lost (LST-04, D-2); anyone with the link can see the list (HSE-02).
+
+Are the three waves in the right order, with the right demos? → **Yes: live list first, then no signal, then households (Recommended)** · households first · no signal last

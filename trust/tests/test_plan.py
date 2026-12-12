@@ -108,7 +108,8 @@ class BrokenCopies(unittest.TestCase):
 
     def test_empty_wave(self) -> None:
         plan = good()
-        plan["waves"].insert(5, {"id": "W6b", "name": "Nothing yet", "why_now": "Testing.", "exit_demo": "None.", "slices": []})
+        plan["waves"].insert(5, {"id": "W6b", "name": "Nothing yet", "why_now": "Testing.", "risk": "None.",
+                                      "exit_demo": "None.", "hands_over": "Nothing.", "defers": [], "needs": [], "slices": []})
         self.assertEqual(planlib.check(plan), ["Wave W6b has no slices. Every wave needs at least one."])
 
     def test_dependency_loop(self) -> None:
@@ -147,7 +148,7 @@ class BrokenCopies(unittest.TestCase):
 
     def test_wave_needing_a_later_wave(self) -> None:
         plan = good()
-        wave_of(plan, "W2")["needs"] = ["W3"]
+        wave_of(plan, "W2")["needs"].append("W3")
         self.assertEqual(planlib.check(plan), ["Wave W2 needs W3, which doesn't come before it."])
 
     def test_incomplete_slice_card(self) -> None:
