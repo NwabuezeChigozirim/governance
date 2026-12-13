@@ -213,7 +213,7 @@ class LoadsInBothHosts(unittest.TestCase):
 
     def test_every_skill_is_well_formed(self) -> None:
         names = sorted(p.name for p in (TRUST / "skills").iterdir() if p.is_dir())
-        self.assertEqual(names, ["describe", "stack", "waves"])
+        self.assertEqual(names, ["contract", "describe", "stack", "waves"])
         for name in names:
             text = (TRUST / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
             self.assertRegex(text, rf"^---\nname: {name}\ndescription: \"[^\"]+\"\n---\n")
