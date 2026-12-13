@@ -1,6 +1,6 @@
 ---
 name: contract
-description: "Step 5 of Trust, at the start of each slice: turn the slice's card into a contract with a command that proves each criterion, and have the owner freeze it with /approve before any code is written."
+description: "Step 5 of Trust, for each slice: turn the slice's card into a contract with a command that proves each criterion, have the owner freeze it with /approve before any code is written, then prove it on the final code with a receipt."
 ---
 
 # Contract
@@ -34,3 +34,11 @@ Run `python scripts/contract.py show plan/plan.json <slice>` and show the owner 
 ## 5. Once it's frozen
 
 The contract can't change: Trust blocks edits to a frozen contract. If it turns out to be wrong, stop and tell the owner what and why. They decide whether a new version is drafted and approved.
+
+## 6. Prove it on the final code
+
+When the code is written, commit it, then run `python scripts/receipt.py run <slice>`. It runs every criterion's command on the committed code and writes the receipt, `plan/receipts/<slice>.json`, naming the exact code that passed. Commit the receipt with the code.
+
+- Any later change to the code or the contract makes the receipt stale. Run the checks again after the last change.
+- `python scripts/receipt.py close <slice>` says whether the slice is proven. It refuses a missing, stale or failing receipt. Never call a slice done until it says proven.
+- Never write or edit a receipt yourself: Trust blocks it. If a check fails, fix the code, or tell the owner if the contract is wrong.
