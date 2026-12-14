@@ -7,7 +7,8 @@ host   claude | cursor
 event  prompt         the owner sent a message: record it when it is `/approve`
        tool           the agent is about to use a tool: refuse it when it would write an
                       approval record, run this hook, or send an `/approve` message itself,
-                      or edit a file outside plan/ before any slice contract is frozen
+                      or edit a file outside plan/ before any slice contract is frozen,
+                      or change a frozen contract or a receipt by hand
        session-start  (Claude Code) mark the agent's shell, so a session the agent starts
                       from it can't approve
 
@@ -39,6 +40,7 @@ SHELL_WRITERS = {"mkdir", "touch", "cp", "mv", "rm", "rmdir", "tee", "ln", "inst
                  "new-item", "set-content", "add-content", "out-file", "remove-item", "copy-item", "move-item"}
 READ_ONLY = {"grep", "egrep", "fgrep", "cat", "head", "tail", "ls", "wc"}
 APPROVE = re.compile(r"/(?:trust:)?approve(?![\w-])", re.I)
+RECEIPTS = Path("plan") / "receipts"
 GUARDED = ("approvals.jsonl", ".git/trust", "trust_hook", approvals.AGENT_SHELL.lower())
 
 NO_CONTRACT = ("Trust: no slice contract is frozen yet, so only files under plan/ can change, whether by a file tool "
@@ -48,6 +50,8 @@ NO_CONTRACT = ("Trust: no slice contract is frozen yet, so only files under plan
 FROZEN = ("Trust: this slice's contract is frozen: the owner approved it exactly as it is, so it can't change. "
           "If it needs to change, tell the owner what and why. They decide whether a new version is drafted "
           "and approved.")
+RECEIPT = ("Trust: a receipt is written only by running the slice's checks, never by hand. Run them with "
+           "`python3 \"{script}\" run <slice>` and commit the receipt it writes.")
 NOT_YOURS = ("Trust: only the owner approves, by typing /approve as their own message. "
              "Show the owner what needs approving and ask them to type it. Do not try again another way.")
 
@@ -133,6 +137,10 @@ def touches_frozen(root: Path, path: str) -> bool:
         any(target == (contracts / f"{sid}.json").resolve() for sid in frozen)
 
 
+def receipt_message() -> str:
+    return RECEIPT.format(script=HERE.parent / "scripts" / "receipt.py")
+
+
 def refusal(root: Path, payload: dict[str, Any]) -> str | None:
     """Why this tool call must not run, or None to leave it to the host's own checks."""
     tool, command, paths = tool_parts(payload)
@@ -143,6 +151,8 @@ def refusal(root: Path, payload: dict[str, Any]) -> str | None:
     if tool.lower() in WRITE_TOOLS and (root / approvals.PLAN).is_file():
         if any(touches_frozen(root, p) for p in paths):
             return FROZEN
+        if any(inside(p, root / RECEIPTS, root) for p in paths):
+            return receipt_message()
         outside = [p for p in paths if inside(p, root, root) and not inside(p, root / "plan", root)
                    and not inside(p, folder, root)]
         if outside and not approvals.frozen_contracts(root):
@@ -154,6 +164,8 @@ def refusal(root: Path, payload: dict[str, Any]) -> str | None:
         placed = None if writes is None else [w if Path(w).is_absolute() else str(base / w) for w in writes]
         if placed and any(touches_frozen(root, w) for w in placed):
             return FROZEN
+        if placed and any(inside(w, root / RECEIPTS, root) for w in placed):
+            return receipt_message()
         risky = placed is None or any(inside(w, root, root) and not inside(w, root / "plan", root) for w in placed)
         if risky and not approvals.frozen_contracts(root):
             return NO_CONTRACT
