@@ -1,6 +1,6 @@
 ---
 name: contract
-description: "Step 5 of Trust, for each slice: turn the slice's card into a contract with a command that proves each criterion, have the owner freeze it with /approve before any code is written, then prove it on the final code with a receipt."
+description: "Step 5 of Trust, for each slice: turn the slice's card into a contract with a command that proves each criterion, have the owner freeze it with /approve before any code is written, then prove it on the final code with a receipt and a separate check."
 ---
 
 # Contract
@@ -42,3 +42,15 @@ When the code is written, commit it, then run `python scripts/receipt.py run <sl
 - Any later change to the code or the contract makes the receipt stale. Run the checks again after the last change.
 - `python scripts/receipt.py close <slice>` says whether the slice is proven. It refuses a missing, stale or failing receipt. Never call a slice done until it says proven.
 - Never write or edit a receipt yourself: Trust blocks it. If a check fails, fix the code, or tell the owner if the contract is wrong.
+
+## 7. The separate check
+
+Once the receipt is committed and pushed, a second agent checks the same code. Never do this yourself in your own checkout: Trust refuses it.
+
+Start a second agent (a subagent, or a new chat) and give it only the slice, the branch and these steps:
+1. Clone the branch fresh into an empty temporary folder, and change into it.
+2. Run `python <Trust>/scripts/verify.py run <slice>`. It refuses the author's checkout, a checkout with any leftovers, and any code or contract other than the one the receipt names.
+3. Commit `plan/receipts/<slice>.check.json` and push it to the slice's branch, whether the verdict is pass or fail.
+4. Report the verdict and, for a fail, which criteria failed and their output.
+
+Pull the verdict into your checkout. A fail means the code passes only where you built it: find out why, fix it, and prove it again from step 6. Any new code makes the verdict stale, so the separate check runs again after the last change.
