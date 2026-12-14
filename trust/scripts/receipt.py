@@ -7,6 +7,8 @@ committed proves nothing anyone can find again. The receipt, `plan/receipts/<sli
 records:
 - the code's fingerprint: every committed file's path and content, except the receipts;
 - the commit it was run on, and the frozen contract's version;
+- which checkout it ran in, as a fingerprint of the folder rather than its name, so the
+  separate check (verify.py) can refuse to run in the same one;
 - each criterion's command, exit code and the end of its output, and whether all passed.
 
 Evidence the contract shows rather than runs ("show:") is listed as shown, not run.
@@ -103,6 +105,27 @@ def run_one(root: Path, command: str) -> dict[str, Any]:
         return {"exit": None, "output": tail(out + f"\n(stopped after {TIMEOUT} seconds)")}
 
 
+def run_checks(root: Path, contract: dict[str, Any]) -> list[dict[str, Any]]:
+    """Each criterion's command run in the project's root, in order. "show:" evidence is listed, not run."""
+    results = []
+    for item in contract.get("criteria", []):
+        command = str(item.get("command", "")).strip()
+        row = {"id": item.get("id"), "kind": item.get("kind"), "text": item.get("text"), "command": command}
+        if command.lower().startswith(contractlib.SHOW):
+            row.update(result="shown")
+        else:
+            outcome = run_one(root, command)
+            row.update(outcome, result="pass" if outcome["exit"] == 0 else "fail")
+        results.append(row)
+    return results
+
+
+def checkout_id(root: Path) -> str:
+    """Which folder the code was checked in, without naming it: the same folder gives the same id."""
+    place = os.path.normcase(str(Path(root).resolve()))
+    return "sha256:" + hashlib.sha256(place.encode("utf-8")).hexdigest()
+
+
 def frozen_contract(root: Path, slice_id: str) -> tuple[dict[str, Any], str]:
     if slice_id not in approvals.frozen_contracts(root):
         raise ReceiptError(f"{slice_id}'s contract isn't frozen, so there's nothing agreed to check against. "
@@ -120,22 +143,14 @@ def run(root: str | os.PathLike, slice_id: str, now: datetime | None = None) -> 
         shown = ", ".join(dirty[:5]) + (f" and {len(dirty) - 5} more" if len(dirty) > 5 else "")
         raise ReceiptError(f"some changes aren't committed ({shown}). Commit the final code first, "
                            "so the receipt names code that can be found again")
-    results = []
-    for item in contract.get("criteria", []):
-        command = str(item.get("command", "")).strip()
-        row = {"id": item.get("id"), "kind": item.get("kind"), "text": item.get("text"), "command": command}
-        if command.lower().startswith(contractlib.SHOW):
-            row.update(result="shown")
-        else:
-            outcome = run_one(root, command)
-            row.update(outcome, result="pass" if outcome["exit"] == 0 else "fail")
-        results.append(row)
+    results = run_checks(root, contract)
     receipt = {
         "format": FORMAT,
         "slice": slice_id,
         "code": code_version(root),
         "commit": git(root, "rev-parse", "HEAD").strip(),
         "contract": contract_version,
+        "checkout": checkout_id(root),
         "at": (now or datetime.now(timezone.utc)).isoformat(timespec="seconds"),
         "passed": all(row["result"] != "fail" for row in results) and bool(results),
         "results": results,
@@ -218,7 +233,8 @@ def main(argv: list[str]) -> int:
             return 1
         print(render(receipt))
         print()
-        print(state(root, slice_id)[1].capitalize() + ".")
+        reason = state(root, slice_id)[1]
+        print(reason[:1].upper() + reason[1:] + ".")
         return 0
     except ReceiptError as exc:
         print(f"Refused: {exc}.", file=sys.stderr)
