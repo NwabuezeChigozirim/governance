@@ -23,7 +23,9 @@ from test_receipt import PASSES, PY, Slice  # noqa: E402
 NEEDS_LOCAL = PY + ' -c "import os, sys; sys.exit(0 if os.path.exists(\'local.txt\') else 1)"'
 
 
-class SeparateCheck(Slice):
+class Checker(Slice):
+    """A second folder for the separate check's fresh clone. Helpers only, no tests."""
+
     def setUp(self) -> None:
         super().setUp()
         self.other_tmp = tempfile.TemporaryDirectory()
@@ -47,6 +49,8 @@ class SeparateCheck(Slice):
             subprocess.run(["git", "-C", str(self.clone), "config", key, value], check=True)
         return self.clone
 
+
+class SeparateCheck(Checker):
     def test_a_clean_checkout_records_a_pass(self) -> None:
         self.proven()
         clone = self.fresh_clone()
