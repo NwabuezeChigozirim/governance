@@ -1,6 +1,6 @@
 ---
 name: contract
-description: "Step 5 of Trust, for each slice: turn the slice's card into a contract with a command that proves each criterion, have the owner freeze it with /approve before any code is written, then prove it on the final code with a receipt and a separate check."
+description: "Step 5 of Trust, for each slice: turn the slice's card into a contract with a command that proves each criterion, have the owner freeze it with /approve before any code is written, then prove it on the final code with a receipt and a separate check, so its pull request passes the GitHub gate."
 ---
 
 # Contract
@@ -54,3 +54,11 @@ Start a second agent (a subagent, or a new chat) and give it only the slice, the
 4. Report the verdict and, for a fail, which criteria failed and their output.
 
 Pull the verdict into your checkout. A fail means the code passes only where you built it: find out why, fix it, and prove it again from step 6. Any new code makes the verdict stale, so the separate check runs again after the last change.
+
+## 8. The pull request
+
+Open the pull request from the slice's branch. Name the branch after the slice (`s3.4-short-name`) or start the title with it (`S3.4 ...`), so the gate knows which slice it is.
+
+The "Trust gate" check on GitHub passes only when the receipt is proven and the separate check passed, both on the code in the pull request. Any change pushed after them turns it red: prove it again from step 6.
+
+If the project has no gate yet, run `python scripts/gate.py install` once, commit `.github/workflows/trust-gate.yml`, and ask the owner, through the question tool, to make "Trust gate" a required check on the branch they merge into. `python scripts/gate.py check --slice <slice>` gives the same answer locally.
