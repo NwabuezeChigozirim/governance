@@ -1,0 +1,41 @@
+# Trust's gate. A pull request passes only when its slice's receipt and separate check
+# both match the code in the pull request. Written by Trust's gate.py install.
+#
+# Trust's scripts come from Trust's repository at a fixed commit, not from the pull
+# request, so a pull request can't change the gate it is judged by. Make "Trust gate"
+# a required check in the branch's protection rules so a red gate blocks the merge.
+name: Trust gate
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - name: Check out the pull request's code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: project
+          persist-credentials: false
+      - name: Check out Trust
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: NwabuezeChigozirim/governance
+          ref: 44c97609924e3348173e37716fff17838d2ae9cb
+          path: trust-tools
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Receipt and separate check
+        run: python -B trust-tools/trust/scripts/gate.py check project
