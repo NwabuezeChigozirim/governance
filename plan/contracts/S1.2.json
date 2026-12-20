@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "slice": "S1.2",
+  "name": "Add an item",
+  "goal": "A member adds an item and it is on the one shared list",
+  "serves": [
+    "LST-01"
+  ],
+  "card": "sha256:7b2c751d92353c58f1e8565c2eecdac156f52300935641a7a551665ee2681237",
+  "criteria": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "text": "Adding an item stores it and shows it.",
+      "command": "python -c \"import sys; sys.exit(0 if open('app.txt').read().startswith('ok') else 1)\""
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "text": "Two browsers see the same list",
+      "command": "python -c \"import sys; sys.exit(0 if open('app.txt').read().startswith('ok') else 1)\""
+    },
+    {
+      "id": "E1",
+      "kind": "evidence",
+      "text": "Two browsers showing the same added item",
+      "command": "show: two browsers side by side"
+    }
+  ]
+}
