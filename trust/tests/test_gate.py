@@ -24,7 +24,9 @@ from test_receipt import FAILS  # noqa: E402
 from test_verify import NEEDS_LOCAL, Checker  # noqa: E402
 
 
-class Gate(Checker):
+class Proving(Checker):
+    """Helpers only, no tests: the second agent's pass, and the clone CI checks out."""
+
     def checked(self) -> None:
         """The second agent's pass, committed and pushed back to the author's branch."""
         clone = self.fresh_clone()
@@ -43,6 +45,8 @@ class Gate(Checker):
     def gate(self, slice_id: str | None = "S1.2") -> tuple[bool, list[str]]:
         return gate.check(self.ci(), slice_id)
 
+
+class Gate(Proving):
     def test_a_matching_receipt_and_pass_passes(self) -> None:
         self.proven()
         self.checked()
