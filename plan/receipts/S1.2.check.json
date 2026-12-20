@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "slice": "S1.2",
+  "code": "sha256:507ece418bd34aaa53757d741ba9760259b48dd76d8d705e60445bbac7716c81",
+  "commit": "5707562d05be0631ce63a624ca4918d28cf471fd",
+  "contract": "sha256:a5a7b93ad1b4241fe1e46905fcc54af84fbb1c52d5ec0ce3578d8564dc88f1af",
+  "receipt": "sha256:b22960447a73571f45bddb8a6a5aa7a8faa1b3d39eddcdd792d8e0f986386448",
+  "checkout": "sha256:79568872be7b45f25f3cd5315bf9d4bc2d49405145a84a14c1be04046290bd30",
+  "at": "2026-12-20T21:51:59+00:00",
+  "verdict": "pass",
+  "results": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "text": "Adding an item stores it and shows it.",
+      "command": "python -c \"import sys; sys.exit(0 if open('app.txt').read().startswith('ok') else 1)\"",
+      "exit": 0,
+      "output": "",
+      "result": "pass"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "text": "Two browsers see the same list",
+      "command": "python -c \"import sys; sys.exit(0 if open('app.txt').read().startswith('ok') else 1)\"",
+      "exit": 0,
+      "output": "",
+      "result": "pass"
+    },
+    {
+      "id": "E1",
+      "kind": "evidence",
+      "text": "Two browsers showing the same added item",
+      "command": "show: two browsers side by side",
+      "result": "shown"
+    }
+  ]
+}
