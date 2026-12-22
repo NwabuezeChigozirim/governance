@@ -1,0 +1,267 @@
+{
+  "format": 1,
+  "title": "Household shopping list",
+  "revision": 1,
+  "part1": {
+    "problem": "The household shops without a shared view of what is needed. Two people buy the same thing and nobody buys another, and text messages about it get missed.",
+    "who": [
+      {
+        "who": "Household members (two adults and a teenager)",
+        "needs": "See what's needed and tick what they've bought, on their phone in the shop"
+      }
+    ],
+    "requirements": [
+      {
+        "id": "LST-01",
+        "group": "The list",
+        "text": "A household member can add an item to the household's one shared list"
+      },
+      {
+        "id": "LST-02",
+        "group": "The list",
+        "text": "Ticking an item shows it as bought on every member's list within 5 seconds when online"
+      },
+      {
+        "id": "LST-03",
+        "group": "The list",
+        "text": "Ticked items stay visible, greyed, until a member clears them"
+      },
+      {
+        "id": "LST-04",
+        "group": "The list",
+        "text": "Items added or ticked with no signal are kept and sent when the signal returns"
+      },
+      {
+        "id": "HSE-01",
+        "group": "The household",
+        "text": "The first member creates the household and invites others with a link that works once"
+      },
+      {
+        "id": "HSE-02",
+        "group": "The household",
+        "text": "Only members of a household can see or change its list"
+      },
+      {
+        "id": "APP-01",
+        "group": "The app",
+        "text": "The list works in a phone's web browser without installing anything"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Item",
+        "meaning": "One thing to buy, written as the member typed it",
+        "avoid": [
+          "product",
+          "entry"
+        ]
+      },
+      {
+        "term": "Household",
+        "meaning": "The people who share one list",
+        "avoid": [
+          "family",
+          "group"
+        ]
+      },
+      {
+        "term": "Tick",
+        "meaning": "Marking an item as bought",
+        "avoid": [
+          "check off",
+          "buy"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-1",
+        "text": "One list per household for now; several lists can come later"
+      },
+      {
+        "id": "D-2",
+        "text": "Works offline in the shop, because signal there is poor"
+      }
+    ],
+    "owner_setup": [
+      {
+        "item": "A place to host the app",
+        "needed_by": "The first demo on a phone",
+        "done_when": "The app opens on each member's phone"
+      }
+    ],
+    "testing": [
+      "Two browsers tick the same list and each sees the other's change",
+      "A tick made offline arrives when the connection returns"
+    ],
+    "out_of_scope": [
+      "Prices and budgets",
+      "Store aisles",
+      "Several lists"
+    ]
+  },
+  "part1_confirmed": "2026-12-12",
+  "stack": [
+    {
+      "choice": "App",
+      "decision": "A web page that installs to the phone's home screen and works offline (a progressive web app), in TypeScript with React",
+      "why": "Opens in any phone browser with nothing to install (APP-01) and keeps ticks made with no signal (LST-04, D-2)",
+      "alternatives": [
+        "A native phone app",
+        "A plain web page with no offline support"
+      ]
+    },
+    {
+      "choice": "Sync and sign-in",
+      "decision": "Supabase: a hosted database that pushes changes to every open list, with sign-in and per-household access rules",
+      "why": "Ticks reach every member within seconds (LST-02) and only members see their list (HSE-02), with no server to run",
+      "alternatives": [
+        "Firebase",
+        "Our own small server"
+      ]
+    },
+    {
+      "choice": "Hosting",
+      "decision": "Vercel's free tier",
+      "why": "The owner's set-up item: one place to host it, with a link each member opens"
+    },
+    {
+      "choice": "Tests",
+      "decision": "Vitest for the code, Playwright to drive two browsers on one list",
+      "why": "The testing decisions ask for two browsers seeing each other's ticks, and a tick made offline arriving later"
+    }
+  ],
+  "stack_origin": "recommended",
+  "stack_accepted": "2026-12-12",
+  "waves": [
+    {
+      "id": "W9",
+      "name": "One list, shared live",
+      "risk": "Ticks might not reach the other phones fast enough to stop double buying, which is the whole point",
+      "why_now": "If live sharing doesn't work in the shop, nothing else is worth building. It is proven first, on real phones.",
+      "exit_demo": "Two of you open the link on your phones. One adds \"milk\" and it appears on the other phone. The other ticks it, and within seconds it shows greyed on the first phone. Clear it, and it's gone from both.",
+      "hands_over": "The hosted app, the shared list and live updates that the later waves build on.",
+      "defers": [
+        {
+          "what": "Working with no signal",
+          "to": "W10"
+        },
+        {
+          "what": "Households, invites and sign-in",
+          "to": "W11"
+        }
+      ],
+      "needs": [],
+      "owner_setup": "A place to host the app, so it opens on each phone",
+      "slices": [
+        {
+          "id": "S9.1",
+          "name": "Hosted app on the phone",
+          "outcome": "The list page opens from a link in a phone's browser, with nothing to install",
+          "serves": [
+            "APP-01"
+          ],
+          "depends_on": [],
+          "tests": "The page loads in a phone-sized browser. A deploy check opens the hosted link",
+          "evidence": "The link opening on a phone (screenshot)",
+          "kind": "infrastructure",
+          "unlocks": "Every later slice ships to the same link the household uses"
+        },
+        {
+          "id": "S9.2",
+          "name": "Add an item",
+          "outcome": "A member adds an item and it is on the one shared list",
+          "serves": [
+            "LST-01"
+          ],
+          "depends_on": [
+            "S9.1"
+          ],
+          "tests": "Adding an item stores it and shows it. Two browsers see the same list",
+          "evidence": "Two browsers showing the same added item"
+        },
+        {
+          "id": "S9.3",
+          "name": "Tick and clear, live",
+          "outcome": "Ticking shows the item greyed on every open list within 5 seconds, until someone clears it",
+          "serves": [
+            "LST-02",
+            "LST-03"
+          ],
+          "depends_on": [
+            "S9.2"
+          ],
+          "tests": "Two browsers: a tick in one shows greyed in the other within 5 seconds. Clearing removes it from both",
+          "evidence": "A recording of two phones, tick to greyed, with the time"
+        }
+      ]
+    },
+    {
+      "id": "W10",
+      "name": "Works with no signal",
+      "risk": "Signal in the shop is poor. A tick lost there brings back the double buying",
+      "why_now": "Offline is the household's main condition (D-2), and it is the hardest part technically, so it comes straight after live sharing works.",
+      "exit_demo": "Put one phone in aeroplane mode, tick \"bread\" and add \"eggs\". The other phone shows no change. Turn the signal back on, and both changes appear on the other phone.",
+      "hands_over": "An offline-safe list that the household features build on.",
+      "defers": [],
+      "needs": [
+        "W9"
+      ],
+      "slices": [
+        {
+          "id": "S10.1",
+          "name": "Keep changes made offline",
+          "outcome": "Items added or ticked with no signal are kept and sent when the signal returns",
+          "serves": [
+            "LST-04"
+          ],
+          "depends_on": [
+            "S9.3"
+          ],
+          "tests": "A browser taken offline adds and ticks. Back online, the other browser receives both. Nothing is lost on reload while offline",
+          "evidence": "A recording: aeroplane mode, changes, signal back, changes arrive"
+        }
+      ]
+    },
+    {
+      "id": "W11",
+      "name": "Only our household",
+      "risk": "Anyone with the link could see or change the list",
+      "why_now": "Until now the list is open to anyone with the link. This wave closes it before real use, once the list itself is proven.",
+      "exit_demo": "The first member creates the household and sends an invite link. The teenager joins with it. The same link used again is refused. Someone signed in from another household sees nothing of your list.",
+      "hands_over": "A private, shared, offline-safe list: the finished first release.",
+      "defers": [],
+      "needs": [
+        "W9"
+      ],
+      "slices": [
+        {
+          "id": "S11.1",
+          "name": "Create a household and invite",
+          "outcome": "The first member creates the household and invites others with a link that works once",
+          "serves": [
+            "HSE-01"
+          ],
+          "depends_on": [
+            "S9.2"
+          ],
+          "tests": "Creating a household makes its list. An invite link joins once and is refused the second time",
+          "evidence": "Joining with a link, then the same link refused"
+        },
+        {
+          "id": "S11.2",
+          "name": "Members only",
+          "outcome": "Only members can see or change their household's list",
+          "serves": [
+            "HSE-02"
+          ],
+          "depends_on": [
+            "S11.1"
+          ],
+          "tests": "A non-member is refused reading and changing the list, in the app and directly against the data",
+          "evidence": "The refusal shown to a non-member"
+        }
+      ]
+    }
+  ]
+}
