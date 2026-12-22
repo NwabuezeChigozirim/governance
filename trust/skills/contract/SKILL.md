@@ -62,3 +62,7 @@ Open the pull request from the slice's branch. Name the branch after the slice (
 The "Trust gate" check on GitHub passes only when the receipt is proven and the separate check passed, both on the code in the pull request. Any change pushed after them turns it red: prove it again from step 6.
 
 If the project has no gate yet, run `python scripts/gate.py install` once, commit `.github/workflows/trust-gate.yml`, and ask the owner, through the question tool, to make "Trust gate" a required check on the branch they merge into. `python scripts/gate.py check --slice <slice>` gives the same answer locally.
+
+## Where a slice stands
+
+`python scripts/status.py [--wave W3]` shows each slice as planned, ticket open, in progress, proven, verified or merged, with the evidence for it. Report a slice's status from it, never from memory or from what anyone says: a closed issue or a merge without proof doesn't make a slice merged.
