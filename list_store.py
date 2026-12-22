@@ -1,4 +1,4 @@
-"""The household's one shared list, kept in a SQLite file."""
+"""The household's one shared list, kept in a SQLite file.""" # edited after the proof
 
 from contextlib import closing
 import sqlite3
