@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "slice": "S9.2",
+  "code": "sha256:d949989cfa8eed4601b54515a8c6360626210213a624c3b77e2f6a68b58cbdcc",
+  "commit": "1725b40bc65aebe405280306efe33ed932804f69",
+  "contract": "sha256:dc06e43e85ea80e45045234148c1a55dd57e5fac78b84e771b1a47f67fbd4e75",
+  "receipt": "sha256:b922c364d554c04a5e42fcedda2579ac6767d94097e526d4809e94da2d12ea6e",
+  "checkout": "sha256:c6615b6f9fac5b195e35644ec1f142635508e5526e1d7b292cbdf337c3358302",
+  "at": "2026-12-22T23:13:32+00:00",
+  "verdict": "pass",
+  "results": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "text": "Adding an item stores it and shows it.",
+      "command": "python -m unittest tests.test_list_store.AddItemTest.test_adding_an_item_stores_it_and_shows_it",
+      "exit": 0,
+      "output": ".\n----------------------------------------------------------------------\nRan 1 test in 0.517s\n\nOK\n",
+      "result": "pass"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "text": "Two browsers see the same list",
+      "command": "python -m unittest tests.test_list_store.AddItemTest.test_two_browsers_see_the_same_list",
+      "exit": 0,
+      "output": ".\n----------------------------------------------------------------------\nRan 1 test in 0.529s\n\nOK\n",
+      "result": "pass"
+    },
+    {
+      "id": "E1",
+      "kind": "evidence",
+      "text": "Two browsers showing the same added item",
+      "command": "show: a screenshot of two real browser windows side by side, open on the same list, with \"milk\" added in one and the same \"milk\" showing in the other",
+      "result": "shown"
+    }
+  ]
+}

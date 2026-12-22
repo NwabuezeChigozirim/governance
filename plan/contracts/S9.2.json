@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "slice": "S9.2",
+  "name": "Add an item",
+  "goal": "A member adds an item and it is on the one shared list",
+  "serves": [
+    "LST-01"
+  ],
+  "card": "sha256:7ce8c14ecd6c9b57471ef3f2e51a25d8f4a1b1ea0709e181836f6406af09f895",
+  "criteria": [
+    {
+      "id": "T1",
+      "kind": "test",
+      "text": "Adding an item stores it and shows it.",
+      "command": "python -m unittest tests.test_list_store.AddItemTest.test_adding_an_item_stores_it_and_shows_it"
+    },
+    {
+      "id": "T2",
+      "kind": "test",
+      "text": "Two browsers see the same list",
+      "command": "python -m unittest tests.test_list_store.AddItemTest.test_two_browsers_see_the_same_list"
+    },
+    {
+      "id": "E1",
+      "kind": "evidence",
+      "text": "Two browsers showing the same added item",
+      "command": "show: a screenshot of two real browser windows side by side, open on the same list, with \"milk\" added in one and the same \"milk\" showing in the other"
+    }
+  ]
+}
