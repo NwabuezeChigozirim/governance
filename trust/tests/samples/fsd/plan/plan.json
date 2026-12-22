@@ -1,0 +1,286 @@
+{
+  "format": 1,
+  "title": "Meeting room booking",
+  "revision": 1,
+  "part1": {
+    "fsd": {
+      "path": "fsd.md",
+      "requirements": [
+        "FR-01",
+        "FR-02",
+        "FR-03",
+        "FR-04",
+        "FR-05",
+        "FR-06",
+        "NFR-01",
+        "NFR-02"
+      ]
+    },
+    "clarifications": [
+      {
+        "id": "FR-02",
+        "text": "Slots are 30-minute steps, from 30 minutes up to 4 hours"
+      },
+      {
+        "id": "FR-05",
+        "text": "In this release, with one office manager role"
+      },
+      {
+        "id": "FR-06",
+        "text": "In this release; capacity and equipment are text the office manager sets"
+      }
+    ],
+    "problem": "Staff book the three meeting rooms on a shared spreadsheet. Double bookings happen every week and nobody can see from their desk whether a room is free.",
+    "who": [
+      {
+        "who": "Staff (12 people)",
+        "needs": "See which rooms are free and book or cancel their own bookings"
+      },
+      {
+        "who": "Office manager",
+        "needs": "Set up rooms and cancel any booking"
+      }
+    ],
+    "requirements": [
+      {
+        "id": "ADD-01",
+        "text": "The office manager can add a room and edit its name, capacity and equipment"
+      },
+      {
+        "id": "ADD-02",
+        "text": "When someone else cancels a booking, the person who made it gets an email"
+      }
+    ],
+    "glossary": [
+      {
+        "term": "Booking",
+        "meaning": "One room held by one person for one slot",
+        "avoid": [
+          "reservation",
+          "meeting"
+        ]
+      },
+      {
+        "term": "Slot",
+        "meaning": "A start time and length in 30-minute steps"
+      },
+      {
+        "term": "Office manager",
+        "meaning": "The one person who sets up rooms and can cancel any booking",
+        "avoid": [
+          "admin"
+        ]
+      }
+    ],
+    "decisions": [
+      {
+        "id": "D-1",
+        "text": "The FSD's 'Should' and 'Could' requirements are both in this release"
+      }
+    ],
+    "owner_setup": [
+      {
+        "item": "A Google sign-in set up for the company's accounts",
+        "needed_by": "The first demo",
+        "done_when": "A staff member can sign in"
+      },
+      {
+        "item": "An email account the app can send from",
+        "needed_by": "ADD-02",
+        "done_when": "A test email arrives"
+      }
+    ],
+    "testing": [
+      "Two people booking the same slot at once: one succeeds, one is refused",
+      "Page load timed on the office Wi-Fi"
+    ],
+    "out_of_scope": [
+      "Recurring bookings",
+      "Rooms in other offices"
+    ]
+  },
+  "part1_confirmed": "2026-12-12",
+  "stack": [
+    {
+      "choice": "App",
+      "decision": "A web app in TypeScript with Next.js",
+      "why": "Staff check rooms from their desks in a browser (FR-01), and pages render on the server to load fast (NFR-01)",
+      "alternatives": [
+        "Keep a shared spreadsheet with scripts",
+        "A plain HTML site with a small Python server"
+      ]
+    },
+    {
+      "choice": "Data and sign-in",
+      "decision": "Supabase: a hosted Postgres database with Google sign-in",
+      "why": "The database refuses overlapping bookings itself (FR-03), and Google sign-in uses the company accounts (NFR-02)",
+      "alternatives": [
+        "Firebase",
+        "Our own server and database"
+      ]
+    },
+    {
+      "choice": "Email",
+      "decision": "Resend, sending from the account the owner sets up",
+      "why": "Cancellation emails (ADD-02)"
+    },
+    {
+      "choice": "Tests",
+      "decision": "Vitest for the code, Playwright for two people booking at once",
+      "why": "The testing decisions ask for two simultaneous bookings and a timed page load"
+    }
+  ],
+  "stack_origin": "recommended",
+  "stack_accepted": "2026-12-12",
+  "waves": [
+    {
+      "id": "W1",
+      "name": "Book a room without clashes",
+      "risk": "Double bookings are the problem. If two people can still take the same slot, the app fails at its one job",
+      "why_now": "The overlap rule is the reason for the app and the hardest thing to get right under two people booking at once, so it is proven first.",
+      "exit_demo": "Two people try to book Room A at 10:00 at the same moment. One gets it, the other is told it's taken. Both see the booking on the 14-day view, and the page opens in under two seconds on the office Wi-Fi.",
+      "hands_over": "The rooms, the bookings and the overlap rule that every later wave uses.",
+      "defers": [
+        {
+          "what": "Signing in with company Google accounts",
+          "to": "W2"
+        },
+        {
+          "what": "The office manager's room set-up and cancellations",
+          "to": "W3"
+        }
+      ],
+      "needs": [],
+      "slices": [
+        {
+          "id": "S1.1",
+          "name": "See the rooms' bookings",
+          "outcome": "Anyone in the office sees every room's bookings for today and the next 14 days",
+          "serves": [
+            "FR-01",
+            "NFR-01"
+          ],
+          "depends_on": [],
+          "tests": "The view lists the three rooms and 15 days of bookings. Page load timed under two seconds",
+          "evidence": "The 14-day view (screenshot) and the timed load"
+        },
+        {
+          "id": "S1.2",
+          "name": "Book a slot",
+          "outcome": "A staff member books a free room for a 30-minute to 4-hour slot",
+          "serves": [
+            "FR-02"
+          ],
+          "depends_on": [
+            "S1.1"
+          ],
+          "tests": "Valid slots book and show on the view. A 15-minute or 5-hour slot is refused",
+          "evidence": "A booking made and shown on the view"
+        },
+        {
+          "id": "S1.3",
+          "name": "No overlaps",
+          "outcome": "A booking that overlaps another in the same room is refused, even when two arrive at once",
+          "serves": [
+            "FR-03"
+          ],
+          "depends_on": [
+            "S1.2"
+          ],
+          "tests": "Overlaps refused. Two simultaneous bookings for one slot: exactly one succeeds",
+          "evidence": "A recording of the two-people demo"
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "name": "Signed in as yourself",
+      "risk": "Company Google sign-in depends on a set-up outside the app that might not behave",
+      "why_now": "Cancelling your own booking needs to know who you are. Sign-in comes before anything that depends on identity.",
+      "exit_demo": "A staff member signs in with their company Google account and books a room. A personal Gmail account is refused. They cancel their own booking, but can't cancel a colleague's.",
+      "hands_over": "Signed-in staff and booking ownership.",
+      "defers": [
+        {
+          "what": "The office manager cancelling any booking",
+          "to": "W3"
+        }
+      ],
+      "needs": [
+        "W1"
+      ],
+      "owner_setup": "A Google sign-in set up for the company's accounts",
+      "slices": [
+        {
+          "id": "S2.1",
+          "name": "Sign in with Google",
+          "outcome": "Staff sign in with their company Google accounts. Other accounts are refused",
+          "serves": [
+            "NFR-02"
+          ],
+          "depends_on": [
+            "S1.1"
+          ],
+          "tests": "A company account signs in. A personal account is refused. Bookings record who made them",
+          "evidence": "Signing in, and a personal account refused"
+        },
+        {
+          "id": "S2.2",
+          "name": "Cancel your own booking",
+          "outcome": "A staff member cancels their own booking, and only their own",
+          "serves": [
+            "FR-04"
+          ],
+          "depends_on": [
+            "S2.1",
+            "S1.2"
+          ],
+          "tests": "The owner of a booking can cancel it. Anyone else is refused",
+          "evidence": "Cancelling your own booking, and a colleague's refused"
+        }
+      ]
+    },
+    {
+      "id": "W3",
+      "name": "The office manager runs the rooms",
+      "risk": "The manager can't set up rooms or fix mistakes without a developer",
+      "why_now": "With booking and identity proven, the manager's tools come last: they build on both.",
+      "exit_demo": "The office manager adds \"Room D, 6 seats, screen\" and staff see it with its details. The manager cancels a staff member's booking, and that staff member gets an email saying so.",
+      "hands_over": "The finished first release.",
+      "defers": [],
+      "needs": [
+        "W2"
+      ],
+      "owner_setup": "An email account the app can send from",
+      "slices": [
+        {
+          "id": "S3.1",
+          "name": "Manage rooms",
+          "outcome": "The office manager adds rooms and edits their name, capacity and equipment, and staff see them",
+          "serves": [
+            "ADD-01",
+            "FR-06"
+          ],
+          "depends_on": [
+            "S2.1"
+          ],
+          "tests": "Only the manager can add or edit a room. Each room shows its capacity and equipment",
+          "evidence": "A new room with its details on the view"
+        },
+        {
+          "id": "S3.2",
+          "name": "Manager cancels, owner is told",
+          "outcome": "The office manager cancels any booking, and the person who made it gets an email",
+          "serves": [
+            "FR-05",
+            "ADD-02"
+          ],
+          "depends_on": [
+            "S2.2"
+          ],
+          "tests": "The manager can cancel anyone's booking. The booking's owner gets one email. Cancelling your own sends none",
+          "evidence": "The cancellation and the email that arrived"
+        }
+      ]
+    }
+  ]
+}
